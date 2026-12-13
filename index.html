@@ -1948,236 +1948,132 @@ html body.edit #nx-edit-bar{
   }
 }
 
-/* ========== RÉSULTATS : Actualités Live Tiles (grille dense Windows Phone) ========== */
-#tab-viewport .news-tiles,
-.news-tiles{
+/* ========== Résultats Actualités / Images / Vidéos : même technique que #news-grid accueil ========== */
+#tab-viewport .nx-results-grid,
+.nx-results-grid{
   display:grid !important;
-  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
-  grid-auto-rows:110px !important;
-  grid-auto-flow:dense !important;
-  gap:10px !important;
-  margin:0 0 18px !important;
-  align-items:stretch !important;
-}
-#tab-viewport .news-tiles > a.tile,
-.news-tiles > a.tile{
-  display:flex !important;
-  flex-direction:column !important;
-  justify-content:space-between !important;
-  text-decoration:none !important;
-  color:#fff !important;
-  min-width:0 !important;
-  min-height:0 !important;
-  height:100% !important;
-  padding:14px !important;
-  box-sizing:border-box !important;
-  background-color:rgba(255,255,255,.12) !important;
-  background-size:cover !important;
-  background-position:center !important;
-  position:relative !important;
-  overflow:hidden !important;
-}
-#tab-viewport .news-tiles > a.tile.n-sm,
-.news-tiles > a.tile.n-sm{grid-column:span 2; grid-row:span 2}
-#tab-viewport .news-tiles > a.tile.n-md,
-.news-tiles > a.tile.n-md{grid-column:span 3; grid-row:span 2}
-#tab-viewport .news-tiles > a.tile.n-lg,
-.news-tiles > a.tile.n-lg{grid-column:span 4; grid-row:span 3}
-#tab-viewport .news-tiles > a.tile.n-xl,
-.news-tiles > a.tile.n-xl{grid-column:span 6; grid-row:span 2}
-#tab-viewport .news-tiles .tile-main,
-.news-tiles .tile-main{
-  font-size:1rem;
-  line-height:1.25;
-  z-index:2;
-  text-shadow:0 1px 3px rgba(0,0,0,.8);
-  display:-webkit-box;
-  -webkit-line-clamp:3;
-  -webkit-box-orient:vertical;
-  overflow:hidden;
-}
-#tab-viewport .news-tiles .n-lg .tile-main,
-#tab-viewport .news-tiles .n-xl .tile-main,
-.news-tiles .n-lg .tile-main,
-.news-tiles .n-xl .tile-main{
-  font-size:1.2rem;
-  -webkit-line-clamp:4;
-}
-#tab-viewport .news-tiles .tile-sub,
-.news-tiles .tile-sub{
-  font-size:.72rem;
-  z-index:2;
-  text-shadow:0 1px 3px rgba(0,0,0,.8);
-}
-#tab-viewport .news-tiles .tile-overlay,
-.news-tiles .tile-overlay{
-  position:absolute; inset:0;
-  background:rgba(0,0,0,.4);
-  z-index:1;
-}
-@media (max-width:900px){
-  #tab-viewport .news-tiles,.news-tiles{
-    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
-    grid-auto-rows:104px !important;
-  }
-  #tab-viewport .news-tiles > a.tile.n-sm,.news-tiles > a.tile.n-sm{grid-column:span 2; grid-row:span 2}
-  #tab-viewport .news-tiles > a.tile.n-md,.news-tiles > a.tile.n-md{grid-column:span 2; grid-row:span 2}
-  #tab-viewport .news-tiles > a.tile.n-lg,.news-tiles > a.tile.n-lg{grid-column:span 4; grid-row:span 2}
-  #tab-viewport .news-tiles > a.tile.n-xl,.news-tiles > a.tile.n-xl{grid-column:span 4; grid-row:span 2}
-}
-@media (max-width:600px){
-  #tab-viewport .news-tiles,.news-tiles{
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    grid-auto-rows:96px !important;
-    gap:8px !important;
-  }
-  #tab-viewport .news-tiles > a.tile.n-sm,.news-tiles > a.tile.n-sm{grid-column:span 1; grid-row:span 2}
-  #tab-viewport .news-tiles > a.tile.n-md,.news-tiles > a.tile.n-md{grid-column:span 2; grid-row:span 2}
-  #tab-viewport .news-tiles > a.tile.n-lg,.news-tiles > a.tile.n-lg{grid-column:span 2; grid-row:span 3}
-  #tab-viewport .news-tiles > a.tile.n-xl,.news-tiles > a.tile.n-xl{grid-column:span 2; grid-row:span 2}
-}
-
-/* ========== Images : grille compacte sans dérive ========== */
-#tab-viewport .img-grid,
-.img-grid{
-  display:grid !important;
-  grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)) !important;
+  grid-template-columns:repeat(3, minmax(180px, 1fr)) !important;
+  grid-auto-flow:row dense !important;
+  grid-auto-rows:auto !important;
   gap:8px !important;
   column-gap:8px !important;
   columns:auto !important;
-  column-fill:unset !important;
-  margin-bottom:16px !important;
+  margin:0 0 18px !important;
+  align-items:stretch !important;
 }
-#tab-viewport .img-grid > a,
-.img-grid > a{
-  display:block !important;
-  width:100% !important;
-  margin:0 !important;
-  aspect-ratio:1 / 1 !important;
-  overflow:hidden !important;
-  background:#181818 !important;
-  break-inside:auto !important;
-  page-break-inside:auto !important;
-  position:relative !important;
-}
-#tab-viewport .img-grid img,
-.img-grid img{
-  display:block !important;
-  width:100% !important;
-  height:100% !important;
-  max-height:none !important;
-  object-fit:cover !important;
-  object-position:center !important;
-}
-/* Variété légère sans casser l’alignement des lignes */
-#tab-viewport .img-grid > a:nth-child(8n+1),
-.img-grid > a:nth-child(8n+1){aspect-ratio:4/5 !important}
-#tab-viewport .img-grid > a:nth-child(8n+4),
-.img-grid > a:nth-child(8n+4){aspect-ratio:5/4 !important}
-#tab-viewport .img-grid > a:nth-child(8n+6),
-.img-grid > a:nth-child(8n+6){aspect-ratio:1/1 !important}
-@media (max-width:700px){
-  #tab-viewport .img-grid,.img-grid{
-    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
-  }
-}
-@media (min-width:1200px){
-  #tab-viewport .img-grid,.img-grid{
-    grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)) !important;
-  }
-}
-
-/* ========== Vidéos : cartes alignées 16:9 ========== */
-#tab-viewport .video-grid,
-.video-grid{
-  display:grid !important;
-  grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)) !important;
-  gap:12px !important;
-  columns:auto !important;
-  column-fill:unset !important;
-  margin-bottom:16px !important;
-}
-#tab-viewport .video-card,
-.video-card{
+#tab-viewport .nx-results-grid > .tile,
+.nx-results-grid > .tile{
   display:flex !important;
   flex-direction:column !important;
-  width:100% !important;
+  justify-content:space-between !important;
+  width:auto !important;
+  min-width:0 !important;
+  min-height:126px !important;
+  height:auto !important;
   margin:0 !important;
   break-inside:auto !important;
   page-break-inside:auto !important;
-  background:rgba(255,255,255,.08) !important;
+  grid-column:auto !important;
+  grid-row:auto !important;
+  position:relative !important;
   overflow:hidden !important;
-  cursor:pointer !important;
-  height:auto !important;
+  background-size:cover !important;
+  background-position:center !important;
 }
-#tab-viewport .video-card img,
-.video-card img{
-  display:block !important;
-  width:100% !important;
-  height:auto !important;
-  aspect-ratio:16 / 9 !important;
-  object-fit:cover !important;
-  max-height:none !important;
-}
-#tab-viewport .video-card .tile-main,
-.video-card .tile-main{
-  padding:8px 10px 2px !important;
-  font-size:.95rem !important;
+#tab-viewport .nx-results-grid > .tile.wide,
+.nx-results-grid > .tile.wide{grid-column:span 2 !important}
+#tab-viewport .nx-results-grid > .tile.large,
+.nx-results-grid > .tile.large{grid-column:span 2 !important; grid-row:span 2 !important; min-height:260px !important}
+#tab-viewport .nx-results-grid > .tile.xwide,
+.nx-results-grid > .tile.xwide{grid-column:1 / -1 !important}
+#tab-viewport .nx-results-grid > .tile:nth-child(4n+1),
+.nx-results-grid > .tile:nth-child(4n+1){min-height:180px}
+#tab-viewport .nx-results-grid > .tile:nth-child(5n+2),
+.nx-results-grid > .tile:nth-child(5n+2){min-height:150px}
+#tab-viewport .nx-results-grid .live-tile-inner,
+.nx-results-grid .live-tile-inner{min-height:inherit; height:100%}
+#tab-viewport .nx-results-grid .tile-face,
+.nx-results-grid .tile-face{min-height:inherit; box-sizing:border-box}
+#tab-viewport .nx-results-grid .tile-main,
+.nx-results-grid .tile-main{
+  overflow-wrap:break-word;
+  z-index:2;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
   display:-webkit-box;
-  -webkit-line-clamp:2;
+  -webkit-line-clamp:4;
   -webkit-box-orient:vertical;
   overflow:hidden;
 }
-#tab-viewport .video-card .tile-sub,
-.video-card .tile-sub{
-  padding:0 10px 10px !important;
-  font-size:.75rem !important;
-  color:#aaa !important;
+#tab-viewport .nx-results-grid .tile-sub,
+.nx-results-grid .tile-sub{
+  z-index:2;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
 }
-@media (max-width:700px){
-  #tab-viewport .video-grid,.video-grid{
-    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
-    gap:8px !important;
+#tab-viewport .nx-results-grid .tile-overlay,
+.nx-results-grid .tile-overlay{
+  position:absolute; inset:0;
+  background:rgba(0,0,0,.38);
+  z-index:1;
+  pointer-events:none;
+}
+/* Images : tuiles purement visuelles, texte discret */
+#tab-viewport .nx-results-grid > a.tile[data-vi] .tile-main,
+.nx-results-grid > a.tile[data-vi] .tile-main{
+  -webkit-line-clamp:2;
+  font-size:.9rem;
+}
+/* Vidéos : clic géré par data-yt existant */
+#tab-viewport .nx-results-grid > .tile.video-card,
+.nx-results-grid > .tile.video-card{cursor:pointer}
+@media (max-width:900px){
+  #tab-viewport .nx-results-grid,
+  .nx-results-grid{
+    grid-template-columns:repeat(2, minmax(0, 1fr)) !important;
+  }
+  #tab-viewport .nx-results-grid > .tile.large,
+  .nx-results-grid > .tile.large{grid-column:span 2 !important; grid-row:span 1 !important; min-height:160px !important}
+}
+@media (max-width:600px){
+  #tab-viewport .nx-results-grid,
+  .nx-results-grid{
+    grid-template-columns:minmax(0, 1fr) !important;
+  }
+  #tab-viewport .nx-results-grid > .tile.wide,
+  #tab-viewport .nx-results-grid > .tile.large,
+  #tab-viewport .nx-results-grid > .tile.xwide,
+  .nx-results-grid > .tile.wide,
+  .nx-results-grid > .tile.large,
+  .nx-results-grid > .tile.xwide{
+    grid-column:1 !important;
+    grid-row:auto !important;
+    min-height:120px !important;
   }
 }
 
-/* ========== Tuiles web (res-tiles) : grille dense stable ========== */
-#tab-viewport .res-tiles,
-.res-tiles{
+/* Désactive l’ancien masonry cassé si encore référencé */
+#tab-viewport .img-grid,
+#tab-viewport .video-grid,
+#tab-viewport .news-tiles{
   display:grid !important;
-  grid-template-columns:repeat(6, minmax(0,1fr)) !important;
-  grid-auto-rows:118px !important;
-  grid-auto-flow:dense !important;
+  grid-template-columns:repeat(3, minmax(180px, 1fr)) !important;
+  grid-auto-flow:row dense !important;
   gap:8px !important;
-  margin-bottom:16px !important;
-  align-items:stretch !important;
-}
-#tab-viewport .res-tiles > .tile,
-.res-tiles > .tile{
-  min-width:0 !important;
-  min-height:0 !important;
-  height:auto !important;
-}
-@media (max-width:700px){
-  #tab-viewport .res-tiles,.res-tiles{
-    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
-    grid-auto-rows:110px !important;
-  }
+  columns:auto !important;
 }
 
-/* Annule les hauteurs fixes héritées de l’ancien masonry images/vidéos */
-#tab-viewport .img-grid > a:nth-child(n) img,
-.img-grid > a:nth-child(n) img{
-  height:100% !important;
-  max-height:none !important;
-  object-fit:cover !important;
-}
-#tab-viewport .video-card:nth-child(n) img,
-.video-card:nth-child(n) img{
+
+/* Force video tiles inside results grid to behave like home tiles */
+#tab-viewport .nx-results-grid > .tile.video-card,
+.nx-results-grid > .tile.video-card{
+  display:flex !important;
+  width:auto !important;
+  margin:0 !important;
+  padding:14px !important;
+  break-inside:auto !important;
   height:auto !important;
-  aspect-ratio:16/9 !important;
-  object-fit:cover !important;
 }
+#tab-viewport .nx-results-grid > .tile.video-card img,
+.nx-results-grid > .tile.video-card img{display:none !important}
 </style>
 
 </head>
@@ -3000,27 +2896,47 @@ TABS.images=async(q,e,pg)=>{
  const a=R.map(r=>({t:r.title||'Image',th:r.thumbnail||r.image||'',u:r.image||r.thumbnail||'',p:r.page||r.url||r.image||''})).filter(i=>i.th&&i.p&&!spamPage(i.p));
  if(!a.length)throw Error('Aucune image');
  const off=pg?S.imgs.length:0;S.imgs=pg?S.imgs.concat(a):a;
- const h=a.map((i,k)=>`<a href="${safe(i.p)}" data-vi="${off+k}" title="${esc(i.t)}"><img loading="lazy" decoding="async" src="${safe(i.th)}" alt="${esc(i.t)}"></a>`).join('');
- return pg?h:'<div class="img-grid" id="lst">'+h+'</div>'
+ const sizes=['','wide','','large','','wide','','','wide','large'];
+ const tile=(i,k)=>{
+  const sz=sizes[(off+k)%sizes.length];
+  const cls='tile live turnstyle-tile'+(sz?(' '+sz):'');
+  const bg=i.th?('background-image:url('+JSON.stringify(String(i.th))+');background-size:cover;background-position:center'):'';
+  return '<a class="'+cls+'" href="'+safe(i.p)+'" data-vi="'+(off+k)+'" title="'+esc(i.t)+'" style="text-decoration:none;'+bg+'">'
+    +'<div class="tile-overlay"></div>'
+    +'<div class="tile-sub">Image</div>'
+    +'<div class="tile-main">'+esc(cutWords(i.t,80))+'</div>'
+    +'</a>';
+ };
+ const h=a.map(tile).join('');
+ return pg?h:'<div class="tiles-grid nx-results-grid" id="lst">'+h+'</div>';
 };
 TABS['actualités']=async(q,e,pg)=>{
  if(pg)return '';
  const a=await nsCached('worker-news:'+q.trim().toLowerCase(),180000,()=>nsWorker('news',q));
  const R=fresh(a.map(nsResult));if(!R.length)throw Error('Aucune actualité');
- const sizes=['n-md','n-sm','n-lg','n-sm','n-md','n-sm','n-xl','n-sm','n-md','n-lg'];
+ const sizes=['wide','','large','','wide','','','wide','large','wide'];
  const tile=(r,i)=>{
-   const sz=sizes[i%sizes.length];
-   const img=r.img||r.image||r.thumbnail||'';
-   const bg=img?('background-image:url('+JSON.stringify(String(img))+')'):'';
-   const hostName=(r.source||host(r.l)||'').replace(/^www\./,'');
-   const when=r.p||r.date||'';
-   return '<a class="tile '+sz+'" href="'+safe(r.l)+'" target="_blank" rel="noopener" style="'+bg+'">'
-     +(img?'<div class="tile-overlay"></div>':'')
-     +'<div class="tile-sub">'+esc(cutWords(hostName||'Actualité',40))+(when?' · '+esc(cutWords(String(when),24)):'')+'</div>'
-     +'<div class="tile-main">'+esc(cutWords(r.t,sz==='n-sm'?70:sz==='n-lg'||sz==='n-xl'?140:100))+'</div>'
-     +'</a>';
+  const sz=sizes[i%sizes.length];
+  const cls='tile live turnstyle-tile'+(sz?(' '+sz):'');
+  const img=r.img||'';
+  const bg=img?('background-image:url('+JSON.stringify(String(img))+');background-size:cover;background-position:center'):'';
+  const src=esc(cutWords(r.source||host(r.l)||'Actualité',40));
+  const when=r.p?(' · '+esc(cutWords(String(r.p),24))):'';
+  const titleMax=sz==='large'?140:sz==='wide'?110:70;
+  return '<a class="'+cls+'" href="'+safe(r.l)+'" target="_blank" rel="noopener" style="text-decoration:none;'+bg+'">'
+    +(img?'<div class="tile-overlay"></div>':'')
+    +'<div class="live-tile-inner">'
+    +'<div class="tile-face" style="'+(img?'background:transparent':'')+'">'
+    +'<div class="tile-sub">'+src+when+'</div>'
+    +'<div class="tile-main">'+esc(cutWords(r.t,titleMax))+'</div>'
+    +'</div>'
+    +'<div class="tile-face back">'
+    +'<div class="tile-sub">'+src+'</div>'
+    +'<div class="tile-main">'+esc(cutWords(r.d||r.t,140))+'</div>'
+    +'<div class="tile-sub">Lire l’article ›</div>'
+    +'</div></div></a>';
  };
- return '<div class="news-tiles" id="lst">'+R.slice(0,30).map(tile).join('')+'</div>';
+ return '<div class="tiles-grid nx-results-grid" id="lst">'+R.slice(0,30).map(tile).join('')+'</div>';
 };
 /* Extraction robuste d'un identifiant YouTube (watch, youtu.be, shorts, embed, live). */
 function nxYtId(raw){
@@ -3100,7 +3016,18 @@ async function nxGatherVideos(q){
 TABS['vidéos']=async(q,e)=>{
   const v=await nxGatherVideos(q);
   if(!v.length)throw Error('Aucun résultat trouvé pour cette recherche.');
-  return '<div class="video-grid">'+v.map(x=>`<div class="video-card" data-yt="${esc(x.id)}"><img loading="lazy" decoding="async" src="${safe(x.th)}" alt=""><div class="tile-main">${esc(x.t)}</div><div class="tile-sub">${esc(x.a)}</div></div>`).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e)
+  const sizes=['wide','','','wide','large','','wide','',''];
+  const tile=(x,i)=>{
+    const sz=sizes[i%sizes.length];
+    const cls='tile live turnstyle-tile video-card'+(sz?(' '+sz):'');
+    const bg=x.th?('background-image:url('+JSON.stringify(String(x.th))+');background-size:cover;background-position:center'):'';
+    return '<div class="'+cls+'" data-yt="'+esc(x.id)+'" style="'+bg+'">'
+      +'<div class="tile-overlay"></div>'
+      +'<div class="tile-sub">'+esc(cutWords(x.a||'YouTube',40))+'</div>'
+      +'<div class="tile-main">'+esc(cutWords(x.t,90))+'</div>'
+      +'</div>';
+  };
+  return '<div class="tiles-grid nx-results-grid" id="lst">'+v.map(tile).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e);
 };
 TABS.cartes=async(q,e)=>{const L=(()=>{try{return JSON.parse(localStorage.getItem('nexloc')||'null')}catch(x){return null}})();
  const a=await jget('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+e);if(!a.length)throw 0;
@@ -3136,6 +3063,7 @@ renderTab=async function(more){const id=more?S.rid:++S.rid,q=S.q,e=encodeURIComp
  try{const h=await TABS[t](q,e,S.pg);if(id!==S.rid)return;
   const mb=$('#more-btn');if(mb)mb.parentElement.remove();
   if(more)$('#lst').insertAdjacentHTML('beforeend',h);else box(h);
+  try{const rg=document.querySelector('#tab-viewport .nx-results-grid');if(rg&&typeof newsFill==='function')newsFill(rg)}catch(_){}
   if(!more&&t==='cartes')$('#tab-viewport').insertAdjacentHTML('afterbegin','<div class="widget-box" style="max-width:none"><div class="w-title">Choisir un lieu</div><button class="calc-btn" style="margin-top:10px;background:var(--accent)" onclick="openLoc()">Ouvrir le sélecteur</button></div>');
   
   if(!more&&t==='web')overview(q,id);
