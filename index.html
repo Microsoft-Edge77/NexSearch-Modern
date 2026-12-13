@@ -2016,15 +2016,6 @@ html body.edit #nx-edit-bar{
   z-index:1;
   pointer-events:none;
 }
-/* Images : tuiles purement visuelles, texte discret */
-#tab-viewport .nx-results-grid > a.tile[data-vi] .tile-main,
-.nx-results-grid > a.tile[data-vi] .tile-main{
-  -webkit-line-clamp:2;
-  font-size:.9rem;
-}
-/* Vidéos : clic géré par data-yt existant */
-#tab-viewport .nx-results-grid > .tile.video-card,
-.nx-results-grid > .tile.video-card{cursor:pointer}
 @media (max-width:900px){
   #tab-viewport .nx-results-grid,
   .nx-results-grid{
@@ -2062,18 +2053,40 @@ html body.edit #nx-edit-bar{
 }
 
 
-/* Force video tiles inside results grid to behave like home tiles */
-#tab-viewport .nx-results-grid > .tile.video-card,
-.nx-results-grid > .tile.video-card{
-  display:flex !important;
-  width:auto !important;
-  margin:0 !important;
-  padding:14px !important;
-  break-inside:auto !important;
-  height:auto !important;
+
+/* Vignettes images/vidéos : image en plein cadre, sans texte */
+#tab-viewport .nx-results-grid > .tile.nx-media-tile,
+.nx-results-grid > .tile.nx-media-tile{
+  padding:0 !important;
+  display:block !important;
+  background:rgba(255,255,255,.06) !important;
+  min-height:140px !important;
 }
-#tab-viewport .nx-results-grid > .tile.video-card img,
-.nx-results-grid > .tile.video-card img{display:none !important}
+#tab-viewport .nx-results-grid > .tile.nx-media-tile.large,
+.nx-results-grid > .tile.nx-media-tile.large{
+  min-height:280px !important;
+}
+#tab-viewport .nx-results-grid > .tile.nx-media-tile > img,
+.nx-results-grid > .tile.nx-media-tile > img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:inherit !important;
+  object-fit:cover !important;
+  object-position:center !important;
+  border:0 !important;
+  position:absolute !important;
+  inset:0 !important;
+  max-height:none !important;
+  z-index:1 !important;
+  pointer-events:none;
+}
+/* Conteneur relatif déjà assuré par .tile / .nx-results-grid > .tile */
+#tab-viewport .nx-results-grid > .tile.nx-media-tile.video-card,
+.nx-results-grid > .tile.nx-media-tile.video-card{
+  cursor:pointer !important;
+  margin:0 !important;
+}
 </style>
 
 </head>
@@ -2899,12 +2912,9 @@ TABS.images=async(q,e,pg)=>{
  const sizes=['','wide','','large','','wide','','','wide','large'];
  const tile=(i,k)=>{
   const sz=sizes[(off+k)%sizes.length];
-  const cls='tile live turnstyle-tile'+(sz?(' '+sz):'');
-  const bg=i.th?('background-image:url('+JSON.stringify(String(i.th))+');background-size:cover;background-position:center'):'';
-  return '<a class="'+cls+'" href="'+safe(i.p)+'" data-vi="'+(off+k)+'" title="'+esc(i.t)+'" style="text-decoration:none;'+bg+'">'
-    +'<div class="tile-overlay"></div>'
-    +'<div class="tile-sub">Image</div>'
-    +'<div class="tile-main">'+esc(cutWords(i.t,80))+'</div>'
+  const cls='tile nx-media-tile turnstyle-tile'+(sz?(' '+sz):'');
+  return '<a class="'+cls+'" href="'+safe(i.p)+'" data-vi="'+(off+k)+'" title="'+esc(i.t)+'" aria-label="'+esc(i.t)+'">'
+    +'<img loading="lazy" decoding="async" src="'+safe(i.th)+'" alt="'+esc(i.t)+'">'
     +'</a>';
  };
  const h=a.map(tile).join('');
@@ -3019,12 +3029,10 @@ TABS['vidéos']=async(q,e)=>{
   const sizes=['wide','','','wide','large','','wide','',''];
   const tile=(x,i)=>{
     const sz=sizes[i%sizes.length];
-    const cls='tile live turnstyle-tile video-card'+(sz?(' '+sz):'');
-    const bg=x.th?('background-image:url('+JSON.stringify(String(x.th))+');background-size:cover;background-position:center'):'';
-    return '<div class="'+cls+'" data-yt="'+esc(x.id)+'" style="'+bg+'">'
-      +'<div class="tile-overlay"></div>'
-      +'<div class="tile-sub">'+esc(cutWords(x.a||'YouTube',40))+'</div>'
-      +'<div class="tile-main">'+esc(cutWords(x.t,90))+'</div>'
+    const cls='tile nx-media-tile video-card turnstyle-tile'+(sz?(' '+sz):'');
+    const th=x.th||('https://i.ytimg.com/vi/'+x.id+'/hqdefault.jpg');
+    return '<div class="'+cls+'" data-yt="'+esc(x.id)+'" data-title="'+esc(x.t)+'" data-author="'+esc(x.a||'')+'" title="'+esc(x.t)+'" role="button" tabindex="0" aria-label="'+esc(x.t)+'">'
+      +'<img loading="lazy" decoding="async" src="'+safe(th)+'" alt="'+esc(x.t)+'">'
       +'</div>';
   };
   return '<div class="tiles-grid nx-results-grid" id="lst">'+v.map(tile).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e);
@@ -3067,7 +3075,7 @@ renderTab=async function(more){const id=more?S.rid:++S.rid,q=S.q,e=encodeURIComp
   if(!more&&t==='cartes')$('#tab-viewport').insertAdjacentHTML('afterbegin','<div class="widget-box" style="max-width:none"><div class="w-title">Choisir un lieu</div><button class="calc-btn" style="margin-top:10px;background:var(--accent)" onclick="openLoc()">Ouvrir le sélecteur</button></div>');
   
   if(!more&&t==='web')overview(q,id);
-  $$('#tab-viewport [data-yt]').forEach(c=>c.onclick=()=>{const m=c.querySelector('.tile-main'),s=c.querySelector('.tile-sub');openVideo(c.dataset.yt,m?m.textContent:'',s?s.textContent:'')})}
+  $$('#tab-viewport [data-yt]').forEach(c=>c.onclick=()=>{const m=c.querySelector('.tile-main'),s=c.querySelector('.tile-sub');openVideo(c.dataset.yt,(m&&m.textContent)||c.dataset.title||'',(s&&s.textContent)||c.dataset.author||'')})}
  catch(x){if(id!==S.rid)return;const mb=$('#more-btn');if(mb)mb.parentElement.remove();
   const reason=String(x&&x.message||'');
   if(!more&&/^Aucun résultat/i.test(reason)){
