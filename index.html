@@ -2087,6 +2087,27 @@ html body.edit #nx-edit-bar{
   cursor:pointer !important;
   margin:0 !important;
 }
+
+/* Bandeau titre des tuiles vidéo */
+#tab-viewport .nx-results-grid > .tile.nx-media-tile.video-card > .nx-video-caption,
+.nx-results-grid > .tile.nx-media-tile.video-card > .nx-video-caption{
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  z-index:2 !important;
+  margin:0 !important;
+  padding:8px 10px !important;
+  background:rgba(0,0,0,.62) !important;
+  color:#fff !important;
+  font-size:.82rem !important;
+  line-height:1.25 !important;
+  overflow:hidden !important;
+  white-space:nowrap !important;
+  text-overflow:ellipsis !important;
+  pointer-events:none !important;
+  text-shadow:none !important;
+}
 </style>
 
 </head>
@@ -3027,12 +3048,20 @@ TABS['vidéos']=async(q,e)=>{
   const v=await nxGatherVideos(q);
   if(!v.length)throw Error('Aucun résultat trouvé pour cette recherche.');
   const sizes=['wide','','','wide','large','','wide','',''];
+  const shortTitle=(t,max)=>{
+    const s=String(t||'').trim().replace(/\s+/g,' ');
+    if(s.length<=max)return s;
+    return s.slice(0,Math.max(0,max-3)).replace(/\s+\S*$/,'').trimEnd()+'...';
+  };
   const tile=(x,i)=>{
     const sz=sizes[i%sizes.length];
     const cls='tile nx-media-tile video-card turnstyle-tile'+(sz?(' '+sz):'');
     const th=x.th||('https://i.ytimg.com/vi/'+x.id+'/hqdefault.jpg');
+    const maxLen=sz==='large'?90:sz==='wide'?70:42;
+    const label=shortTitle(x.t,maxLen);
     return '<div class="'+cls+'" data-yt="'+esc(x.id)+'" data-title="'+esc(x.t)+'" data-author="'+esc(x.a||'')+'" title="'+esc(x.t)+'" role="button" tabindex="0" aria-label="'+esc(x.t)+'">'
       +'<img loading="lazy" decoding="async" src="'+safe(th)+'" alt="'+esc(x.t)+'">'
+      +'<div class="nx-video-caption">'+esc(label)+'</div>'
       +'</div>';
   };
   return '<div class="tiles-grid nx-results-grid" id="lst">'+v.map(tile).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e);
