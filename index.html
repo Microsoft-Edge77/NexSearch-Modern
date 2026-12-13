@@ -1809,262 +1809,377 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
 #nx-advanced .nx-avatar:has(.nx-avatar-logo) { background:transparent!important; overflow:hidden; }
 @media(max-width:640px) { .nxai-brand-logo { width:27px; height:27px; } }
 </style>
+
 <style id="nx-perf-mobile-grids">
+/* ==================================================================
+   NEXSEARCH PERF / MOBILE / GRIDS PATCH (2026-12) — v2 fix
+   ================================================================== */
 
+/* --- Barre flottante « Terminé » (desktop + tablette, pas téléphone) --- */
+#nx-edit-bar{
+  display:none !important;
+  position:fixed !important;
+  left:50% !important;
+  bottom:18px !important;
+  transform:translateX(-50%) !important;
+  z-index:10050 !important;
+  width:auto !important;
+  max-width:min(420px,92vw) !important;
+  background:rgba(18,20,24,.94) !important;
+  backdrop-filter:blur(20px) saturate(140%);
+  -webkit-backdrop-filter:blur(20px) saturate(140%);
+  border:1px solid rgba(255,255,255,.18) !important;
+  box-shadow:0 10px 36px rgba(0,0,0,.5) !important;
+  padding:10px 14px !important;
+  gap:12px !important;
+  align-items:center !important;
+  border-radius:var(--r,0) !important;
+  pointer-events:auto !important;
+  margin:0 !important;
+}
+html body.edit #nx-edit-bar{
+  display:flex !important;
+}
+/* Masquer uniquement sur téléphone étroit */
+@media (max-width:700px){
+  html body.edit #nx-edit-bar{display:none !important}
+}
+#nx-edit-bar .nx-edit-label{
+  font-family:var(--font-light);
+  font-size:.95rem;
+  color:#ddd;
+  white-space:nowrap;
+}
+#nx-edit-done{
+  background:var(--accent);
+  color:#fff;
+  border:0;
+  padding:10px 18px;
+  cursor:pointer;
+  font-size:.95rem;
+  border-radius:var(--r,0);
+}
+#nx-edit-done:hover{filter:brightness(1.12)}
 
-        /* ==================================================================
-           NEXSEARCH PERF / MOBILE / GRIDS PATCH (2026-12)
-           ================================================================== */
+/* --- Flèche resize mobile --- */
+@media (max-width:700px),(pointer:coarse){
+  #home-view .tiles-grid .tile .tctl{
+    display:flex !important;
+    background:transparent;
+    top:auto; right:auto; bottom:4px; left:4px;
+    gap:0;
+  }
+  #home-view .tiles-grid .tile .tctl b[data-a="l"],
+  #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:none}
+  #home-view .tiles-grid .tile .tctl b[data-a="s"]{
+    display:flex; align-items:center; justify-content:center;
+    width:34px; height:34px; padding:0;
+    background:rgba(0,0,0,.55);
+    border:1px solid rgba(255,255,255,.25);
+    font-size:0; color:transparent;
+    border-radius:var(--r,0);
+  }
+  #home-view .tiles-grid .tile .tctl b[data-a="s"]::before{
+    content:"";
+    width:16px; height:16px;
+    background:#fff;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  body.edit #home-view .tiles-grid .tile .tctl b[data-a="l"],
+  body.edit #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:flex}
+  body.edit #home-view .tiles-grid .tile .tctl{
+    background:rgba(0,0,0,.75);
+    top:0; right:0; bottom:auto; left:auto;
+  }
+  body.edit #home-view .tiles-grid .tile .tctl b[data-a="s"]{
+    width:auto; height:auto; padding:4px 9px; font-size:inherit; color:#fff; border:0;
+  }
+  body.edit #home-view .tiles-grid .tile .tctl b[data-a="s"]::before{display:none}
+}
 
-        /* --- Barre flottante « Terminé » (desktop edit mode only) --- */
-        #nx-edit-bar{
-          display:none;
-          position:fixed;
-          left:50%;
-          bottom:18px;
-          transform:translateX(-50%);
-          z-index:260;
-          background:rgba(18,20,24,.92);
-          backdrop-filter:blur(20px) saturate(140%);
-          -webkit-backdrop-filter:blur(20px) saturate(140%);
-          border:1px solid rgba(255,255,255,.18);
-          box-shadow:0 10px 36px rgba(0,0,0,.45);
-          padding:10px 14px;
-          gap:12px;
-          align-items:center;
-          border-radius:var(--r,0);
-          pointer-events:auto;
-        }
-        body.edit #nx-edit-bar{display:flex}
-        @media (max-width:700px),(pointer:coarse){
-          body.edit #nx-edit-bar{display:none!important}
-        }
-        #nx-edit-bar .nx-edit-label{
-          font-family:var(--font-light);
-          font-size:.95rem;
-          color:#ddd;
-          white-space:nowrap;
-        }
-        #nx-edit-done{
-          background:var(--accent);
-          color:#fff;
-          border:0;
-          padding:10px 18px;
-          cursor:pointer;
-          font-size:.95rem;
-          border-radius:var(--r,0);
-        }
-        #nx-edit-done:hover{filter:brightness(1.12)}
+.tile.nx-dragging{
+  opacity:.92;
+  transform:scale(1.04) !important;
+  box-shadow:0 12px 40px rgba(0,0,0,.55);
+  z-index:50;
+  outline:2px solid var(--accent);
+}
+.tiles-grid.nx-drag-active .tile:not(.nx-dragging){transition:transform .18s ease}
 
-        /* --- Flèche de redimensionnement toujours visible sur mobile --- */
-        @media (max-width:700px),(pointer:coarse){
-          .tiles-grid .tile .tctl{
-            display:flex!important;
-            background:transparent;
-            top:auto;right:auto;bottom:4px;left:4px;
-            gap:0;
-          }
-          .tiles-grid .tile .tctl b[data-a="l"],
-          .tiles-grid .tile .tctl b[data-a="r"]{display:none}
-          .tiles-grid .tile .tctl b[data-a="s"]{
-            display:flex;align-items:center;justify-content:center;
-            width:34px;height:34px;padding:0;
-            background:rgba(0,0,0,.55);
-            border:1px solid rgba(255,255,255,.25);
-            font-size:0;color:transparent;
-            border-radius:var(--r,0);
-          }
-          .tiles-grid .tile .tctl b[data-a="s"]::before{
-            content:"";
-            width:16px;height:16px;
-            background:currentColor;color:#fff;
-            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
-            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
-          }
-          /* Mode édition desktop sur mobile : garder toutes les commandes */
-          body.edit .tiles-grid .tile .tctl b[data-a="l"],
-          body.edit .tiles-grid .tile .tctl b[data-a="r"]{display:flex}
-          body.edit .tiles-grid .tile .tctl{background:rgba(0,0,0,.75);top:0;right:0;bottom:auto;left:auto}
-          body.edit .tiles-grid .tile .tctl b[data-a="s"]{width:auto;height:auto;padding:4px 9px;font-size:inherit;color:#fff;border:0}
-          body.edit .tiles-grid .tile .tctl b[data-a="s"]::before{display:none}
-        }
+/* Accueil mobile */
+@media (max-width:700px),(pointer:coarse){
+  #home-view{padding:16px 4%}
+  #home-view .tiles-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-rows:minmax(120px,auto) !important;
+    gap:10px !important;
+  }
+  #home-view .tiles-grid > .tile{
+    min-width:0 !important;
+    width:100% !important;
+    max-width:100% !important;
+  }
+  #home-view .tiles-grid > .tile.wide,
+  #home-view .tiles-grid > .tile.large,
+  #home-view .tiles-grid > .tile.xwide{grid-column:span 2 !important}
+  #home-view .tiles-grid > .tile.large{grid-row:span 2; min-height:250px}
+  #news-grid{
+    grid-template-columns:1fr !important;
+    gap:8px !important;
+    grid-auto-rows:auto !important;
+  }
+  #news-grid > .tile,
+  #news-grid > .tile.wide,
+  #news-grid > .tile.large,
+  #news-grid > .tile.xwide{
+    grid-column:1 !important;
+    grid-row:auto !important;
+    min-height:96px !important;
+    height:auto !important;
+  }
+  #news-grid > .tile .tile-main{
+    font-size:.95rem !important;
+    line-height:1.3;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+}
 
-        /* Long-press drag visual */
-        .tile.nx-dragging{
-          opacity:.92;
-          transform:scale(1.04)!important;
-          box-shadow:0 12px 40px rgba(0,0,0,.55);
-          z-index:50;
-          outline:2px solid var(--accent);
-        }
-        .tiles-grid.nx-drag-active .tile:not(.nx-dragging){transition:transform .18s ease}
+/* ========== RÉSULTATS : Actualités Live Tiles (grille dense Windows Phone) ========== */
+#tab-viewport .news-tiles,
+.news-tiles{
+  display:grid !important;
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  grid-auto-rows:110px !important;
+  grid-auto-flow:dense !important;
+  gap:10px !important;
+  margin:0 0 18px !important;
+  align-items:stretch !important;
+}
+#tab-viewport .news-tiles > a.tile,
+.news-tiles > a.tile{
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+  text-decoration:none !important;
+  color:#fff !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  height:100% !important;
+  padding:14px !important;
+  box-sizing:border-box !important;
+  background-color:rgba(255,255,255,.12) !important;
+  background-size:cover !important;
+  background-position:center !important;
+  position:relative !important;
+  overflow:hidden !important;
+}
+#tab-viewport .news-tiles > a.tile.n-sm,
+.news-tiles > a.tile.n-sm{grid-column:span 2; grid-row:span 2}
+#tab-viewport .news-tiles > a.tile.n-md,
+.news-tiles > a.tile.n-md{grid-column:span 3; grid-row:span 2}
+#tab-viewport .news-tiles > a.tile.n-lg,
+.news-tiles > a.tile.n-lg{grid-column:span 4; grid-row:span 3}
+#tab-viewport .news-tiles > a.tile.n-xl,
+.news-tiles > a.tile.n-xl{grid-column:span 6; grid-row:span 2}
+#tab-viewport .news-tiles .tile-main,
+.news-tiles .tile-main{
+  font-size:1rem;
+  line-height:1.25;
+  z-index:2;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+#tab-viewport .news-tiles .n-lg .tile-main,
+#tab-viewport .news-tiles .n-xl .tile-main,
+.news-tiles .n-lg .tile-main,
+.news-tiles .n-xl .tile-main{
+  font-size:1.2rem;
+  -webkit-line-clamp:4;
+}
+#tab-viewport .news-tiles .tile-sub,
+.news-tiles .tile-sub{
+  font-size:.72rem;
+  z-index:2;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+#tab-viewport .news-tiles .tile-overlay,
+.news-tiles .tile-overlay{
+  position:absolute; inset:0;
+  background:rgba(0,0,0,.4);
+  z-index:1;
+}
+@media (max-width:900px){
+  #tab-viewport .news-tiles,.news-tiles{
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-auto-rows:104px !important;
+  }
+  #tab-viewport .news-tiles > a.tile.n-sm,.news-tiles > a.tile.n-sm{grid-column:span 2; grid-row:span 2}
+  #tab-viewport .news-tiles > a.tile.n-md,.news-tiles > a.tile.n-md{grid-column:span 2; grid-row:span 2}
+  #tab-viewport .news-tiles > a.tile.n-lg,.news-tiles > a.tile.n-lg{grid-column:span 4; grid-row:span 2}
+  #tab-viewport .news-tiles > a.tile.n-xl,.news-tiles > a.tile.n-xl{grid-column:span 4; grid-row:span 2}
+}
+@media (max-width:600px){
+  #tab-viewport .news-tiles,.news-tiles{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-rows:96px !important;
+    gap:8px !important;
+  }
+  #tab-viewport .news-tiles > a.tile.n-sm,.news-tiles > a.tile.n-sm{grid-column:span 1; grid-row:span 2}
+  #tab-viewport .news-tiles > a.tile.n-md,.news-tiles > a.tile.n-md{grid-column:span 2; grid-row:span 2}
+  #tab-viewport .news-tiles > a.tile.n-lg,.news-tiles > a.tile.n-lg{grid-column:span 2; grid-row:span 3}
+  #tab-viewport .news-tiles > a.tile.n-xl,.news-tiles > a.tile.n-xl{grid-column:span 2; grid-row:span 2}
+}
 
-        /* Home mobile: denser, reliable grid */
-        @media (max-width:700px),(pointer:coarse){
-          #home-view{padding:16px 4%}
-          .tiles-grid{
-            grid-template-columns:repeat(2,minmax(0,1fr))!important;
-            grid-auto-rows:minmax(120px,auto)!important;
-            gap:10px!important;
-          }
-          .tiles-grid > .tile{
-            min-width:0!important;
-            width:100%!important;
-            max-width:100%!important;
-          }
-          .tiles-grid > .tile.wide,
-          .tiles-grid > .tile.large,
-          .tiles-grid > .tile.xwide{grid-column:span 2!important}
-          .tiles-grid > .tile.large{grid-row:span 2;min-height:250px}
-          /* News home: compact Metro cards */
-          #news-grid{
-            grid-template-columns:1fr!important;
-            gap:8px!important;
-            grid-auto-rows:auto!important;
-          }
-          #news-grid > .tile,
-          #news-grid > .tile.wide,
-          #news-grid > .tile.large,
-          #news-grid > .tile.xwide{
-            grid-column:1!important;
-            grid-row:auto!important;
-            min-height:96px!important;
-            height:auto!important;
-            max-height:none!important;
-          }
-          #news-grid > .tile .tile-main{
-            font-size:.95rem!important;
-            line-height:1.3;
-            display:-webkit-box;
-            -webkit-line-clamp:3;
-            -webkit-box-orient:vertical;
-            overflow:hidden;
-          }
-          #news-grid > .tile .tile-sub{font-size:.7rem}
-          #news-grid > .tile .tile-face{padding:12px}
-        }
+/* ========== Images : grille compacte sans dérive ========== */
+#tab-viewport .img-grid,
+.img-grid{
+  display:grid !important;
+  grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)) !important;
+  gap:8px !important;
+  column-gap:8px !important;
+  columns:auto !important;
+  column-fill:unset !important;
+  margin-bottom:16px !important;
+}
+#tab-viewport .img-grid > a,
+.img-grid > a{
+  display:block !important;
+  width:100% !important;
+  margin:0 !important;
+  aspect-ratio:1 / 1 !important;
+  overflow:hidden !important;
+  background:#181818 !important;
+  break-inside:auto !important;
+  page-break-inside:auto !important;
+  position:relative !important;
+}
+#tab-viewport .img-grid img,
+.img-grid img{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  max-height:none !important;
+  object-fit:cover !important;
+  object-position:center !important;
+}
+/* Variété légère sans casser l’alignement des lignes */
+#tab-viewport .img-grid > a:nth-child(8n+1),
+.img-grid > a:nth-child(8n+1){aspect-ratio:4/5 !important}
+#tab-viewport .img-grid > a:nth-child(8n+4),
+.img-grid > a:nth-child(8n+4){aspect-ratio:5/4 !important}
+#tab-viewport .img-grid > a:nth-child(8n+6),
+.img-grid > a:nth-child(8n+6){aspect-ratio:1/1 !important}
+@media (max-width:700px){
+  #tab-viewport .img-grid,.img-grid{
+    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
+  }
+}
+@media (min-width:1200px){
+  #tab-viewport .img-grid,.img-grid{
+    grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)) !important;
+  }
+}
 
-        /* --- Results: Actualités as Live Tiles --- */
-        .news-tiles{
-          display:grid;
-          grid-template-columns:repeat(6,minmax(0,1fr));
-          grid-auto-rows:112px;
-          grid-auto-flow:dense;
-          gap:10px;
-          margin-bottom:18px;
-        }
-        .news-tiles > a.tile{
-          text-decoration:none;
-          color:#fff;
-          min-width:0;
-          min-height:0;
-          background-size:cover;
-          background-position:center;
-        }
-        .news-tiles > a.tile.n-sm{grid-column:span 2;grid-row:span 2}
-        .news-tiles > a.tile.n-md{grid-column:span 3;grid-row:span 2}
-        .news-tiles > a.tile.n-lg{grid-column:span 4;grid-row:span 3}
-        .news-tiles > a.tile.n-xl{grid-column:span 6;grid-row:span 2}
-        .news-tiles .tile-main{
-          font-size:1rem;
-          display:-webkit-box;
-          -webkit-line-clamp:3;
-          -webkit-box-orient:vertical;
-          overflow:hidden;
-        }
-        .news-tiles .n-lg .tile-main,
-        .news-tiles .n-xl .tile-main{
-          font-size:1.25rem;
-          -webkit-line-clamp:4;
-        }
-        .news-tiles .tile-sub{font-size:.72rem;opacity:.95}
-        @media (max-width:900px){
-          .news-tiles{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:108px}
-          .news-tiles > a.tile.n-sm{grid-column:span 2}
-          .news-tiles > a.tile.n-md{grid-column:span 2}
-          .news-tiles > a.tile.n-lg{grid-column:span 4;grid-row:span 2}
-          .news-tiles > a.tile.n-xl{grid-column:span 4;grid-row:span 2}
-        }
-        @media (max-width:600px){
-          .news-tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:100px;gap:8px}
-          .news-tiles > a.tile.n-sm{grid-column:span 1;grid-row:span 2}
-          .news-tiles > a.tile.n-md{grid-column:span 2;grid-row:span 2}
-          .news-tiles > a.tile.n-lg{grid-column:span 2;grid-row:span 3}
-          .news-tiles > a.tile.n-xl{grid-column:span 2;grid-row:span 2}
-          .news-tiles .tile-main{font-size:.9rem;-webkit-line-clamp:3}
-        }
+/* ========== Vidéos : cartes alignées 16:9 ========== */
+#tab-viewport .video-grid,
+.video-grid{
+  display:grid !important;
+  grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)) !important;
+  gap:12px !important;
+  columns:auto !important;
+  column-fill:unset !important;
+  margin-bottom:16px !important;
+}
+#tab-viewport .video-card,
+.video-card{
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  margin:0 !important;
+  break-inside:auto !important;
+  page-break-inside:auto !important;
+  background:rgba(255,255,255,.08) !important;
+  overflow:hidden !important;
+  cursor:pointer !important;
+  height:auto !important;
+}
+#tab-viewport .video-card img,
+.video-card img{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  aspect-ratio:16 / 9 !important;
+  object-fit:cover !important;
+  max-height:none !important;
+}
+#tab-viewport .video-card .tile-main,
+.video-card .tile-main{
+  padding:8px 10px 2px !important;
+  font-size:.95rem !important;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+#tab-viewport .video-card .tile-sub,
+.video-card .tile-sub{
+  padding:0 10px 10px !important;
+  font-size:.75rem !important;
+  color:#aaa !important;
+}
+@media (max-width:700px){
+  #tab-viewport .video-grid,.video-grid{
+    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+}
 
-        /* --- Images grid: fixed-ratio cells, no height drift --- */
-        .img-grid{
-          display:grid!important;
-          grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important;
-          gap:8px!important;
-          columns:auto!important;
-        }
-        .img-grid > a{
-          display:block!important;
-          width:100%!important;
-          margin:0!important;
-          aspect-ratio:1 / 1;
-          overflow:hidden;
-          background:#181818;
-          break-inside:auto!important;
-        }
-        .img-grid img{
-          width:100%!important;
-          height:100%!important;
-          object-fit:cover!important;
-          max-height:none!important;
-          display:block;
-        }
-        .img-grid > a:nth-child(7n+1){aspect-ratio:4/5}
-        .img-grid > a:nth-child(7n+3){aspect-ratio:5/4}
-        .img-grid > a:nth-child(7n+5){aspect-ratio:1/1}
-        @media (max-width:700px){
-          .img-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-        }
-        @media (min-width:1200px){
-          .img-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important}
-        }
+/* ========== Tuiles web (res-tiles) : grille dense stable ========== */
+#tab-viewport .res-tiles,
+.res-tiles{
+  display:grid !important;
+  grid-template-columns:repeat(6, minmax(0,1fr)) !important;
+  grid-auto-rows:118px !important;
+  grid-auto-flow:dense !important;
+  gap:8px !important;
+  margin-bottom:16px !important;
+  align-items:stretch !important;
+}
+#tab-viewport .res-tiles > .tile,
+.res-tiles > .tile{
+  min-width:0 !important;
+  min-height:0 !important;
+  height:auto !important;
+}
+@media (max-width:700px){
+  #tab-viewport .res-tiles,.res-tiles{
+    grid-template-columns:repeat(2, minmax(0,1fr)) !important;
+    grid-auto-rows:110px !important;
+  }
+}
 
-        /* --- Videos grid: uniform cards --- */
-        .video-grid{
-          display:grid!important;
-          grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important;
-          gap:12px!important;
-          columns:auto!important;
-        }
-        .video-card{
-          display:flex!important;
-          flex-direction:column;
-          width:100%!important;
-          margin:0!important;
-          break-inside:auto!important;
-          background:rgba(255,255,255,.08);
-          overflow:hidden;
-          cursor:pointer;
-        }
-        .video-card img{
-          width:100%!important;
-          height:auto!important;
-          aspect-ratio:16/9!important;
-          object-fit:cover!important;
-          display:block;
-        }
-        .video-card .tile-main{
-          padding:8px 10px 2px;
-          font-size:.95rem;
-          display:-webkit-box;
-          -webkit-line-clamp:2;
-          -webkit-box-orient:vertical;
-          overflow:hidden;
-        }
-        .video-card .tile-sub{padding:0 10px 10px;font-size:.75rem;color:#aaa}
-        @media (max-width:700px){
-          .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-        }
-
+/* Annule les hauteurs fixes héritées de l’ancien masonry images/vidéos */
+#tab-viewport .img-grid > a:nth-child(n) img,
+.img-grid > a:nth-child(n) img{
+  height:100% !important;
+  max-height:none !important;
+  object-fit:cover !important;
+}
+#tab-viewport .video-card:nth-child(n) img,
+.video-card:nth-child(n) img{
+  height:auto !important;
+  aspect-ratio:16/9 !important;
+  object-fit:cover !important;
+}
 </style>
+
 </head>
 <body>
 
@@ -4421,10 +4536,6 @@ TABS.web=async function(q,e,pg){
  function buildCodePreview(entry,files){
    const map=new Map((files||[]).map(f=>[f.path,f.content]));
    const source=map.get(entry)||'<!doctype html><html><head><meta charset="utf-8"><title>Aperçu</title></head><body>
-<div id="nx-edit-bar" role="toolbar" aria-label="Personnalisation des tuiles">
-  <span class="nx-edit-label">Mode personnalisation</span>
-  <button type="button" id="nx-edit-done">Terminé</button>
-</div>
 
 </body></html>';
    const doc=new DOMParser().parseFromString(source,'text/html');
@@ -6104,47 +6215,70 @@ async function sendMessage(){
 
 
 <script id="nx-mobile-edit-patch">
-
 /* ===== NexSearch mobile long-press + edit bar + search race safety (patch) ===== */
 (function(){
   'use strict';
-  const isCoarse=()=>window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
+  const isPhone=()=>window.matchMedia('(max-width:700px)').matches;
+
+  function syncEditBar(){
+    const bar=document.getElementById('nx-edit-bar');
+    const chk=document.getElementById('edit-chk');
+    const on=!!(chk && chk.checked) || document.body.classList.contains('edit');
+    if(!bar)return;
+    if(on && !isPhone()){
+      bar.hidden=false;
+      bar.style.display='flex';
+    }else{
+      bar.hidden=true;
+      bar.style.display='none';
+    }
+  }
 
   function setEditMode(on){
     document.body.classList.toggle('edit', !!on);
     const chk=document.getElementById('edit-chk');
-    if(chk && chk.checked !== !!on){chk.checked=!!on}
-    const bar=document.getElementById('nx-edit-bar');
-    if(bar){
-      // CSS handles visibility via body.edit + media queries
+    if(chk && chk.checked !== !!on){
+      chk.checked=!!on;
+      try{chk.dispatchEvent(new Event('change',{bubbles:true}))}catch(_){}
     }
+    syncEditBar();
   }
 
   function bindEditBar(){
     const done=document.getElementById('nx-edit-done');
     const chk=document.getElementById('edit-chk');
-    if(done){
-      done.addEventListener('click',()=>{
+    if(done && !done.dataset.nxBound){
+      done.dataset.nxBound='1';
+      done.addEventListener('click',function(e){
+        e.preventDefault();
         try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
         setEditMode(false);
       });
     }
     if(chk && !chk.dataset.nxEditBound){
       chk.dataset.nxEditBound='1';
-      chk.addEventListener('change',e=>setEditMode(e.target.checked));
+      chk.addEventListener('change',function(e){
+        document.body.classList.toggle('edit', !!e.target.checked);
+        syncEditBar();
+      });
     }
+    // Observe class changes on body (other code toggles edit)
+    try{
+      const mo=new MutationObserver(syncEditBar);
+      mo.observe(document.body,{attributes:true,attributeFilter:['class']});
+    }catch(_){}
+    window.addEventListener('resize',syncEditBar,{passive:true});
+    syncEditBar();
   }
 
-  /* Long-press drag for home tiles on mobile (does not require edit mode) */
+  /* Long-press drag for home tiles on mobile */
   function bindLongPressDrag(){
     const grids=[...document.querySelectorAll('#home-view .tiles-grid')];
     grids.forEach(grid=>{
       if(grid.dataset.nxLp==='1')return;
       grid.dataset.nxLp='1';
       let pressTimer=null, dragging=null, startX=0, startY=0, moved=false, origin=null;
-
       const clearTimer=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}};
-
       const endDrag=()=>{
         clearTimer();
         if(dragging){
@@ -6153,16 +6287,15 @@ async function sendMessage(){
           try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
           dragging=null;
         }
-        origin=null;moved=false;
+        origin=null; moved=false;
       };
-
       grid.addEventListener('pointerdown',e=>{
-        if(!isCoarse())return;
+        if(!window.matchMedia('(max-width:700px), (pointer:coarse)').matches)return;
         if(e.pointerType==='mouse' && e.button!==0)return;
         const tile=e.target.closest('.tile');
         if(!tile || !grid.contains(tile))return;
-        if(e.target.closest('.tctl'))return; // resize handle
-        if(document.body.classList.contains('edit'))return; // desktop controls handle it
+        if(e.target.closest('.tctl'))return;
+        if(document.body.classList.contains('edit'))return;
         startX=e.clientX; startY=e.clientY; moved=false; origin=tile;
         clearTimer();
         pressTimer=setTimeout(()=>{
@@ -6173,7 +6306,6 @@ async function sendMessage(){
           try{dragging.setPointerCapture(e.pointerId)}catch(_){}
         },420);
       },{passive:true});
-
       grid.addEventListener('pointermove',e=>{
         if(!origin)return;
         const dx=e.clientX-startX, dy=e.clientY-startY;
@@ -6183,7 +6315,6 @@ async function sendMessage(){
         }
         e.preventDefault();
         moved=true;
-        // Swap with tile under pointer
         const el=document.elementFromPoint(e.clientX,e.clientY);
         const over=el && el.closest && el.closest('.tile');
         if(over && over!==dragging && over.parentNode===grid){
@@ -6193,28 +6324,24 @@ async function sendMessage(){
           else grid.insertBefore(dragging, over.nextSibling);
         }
       },{passive:false});
-
       ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
         grid.addEventListener(ev,()=>{endDrag()},{passive:true});
       });
-
-      // Prevent click after drag
       grid.addEventListener('click',e=>{
         if(moved){e.preventDefault();e.stopPropagation();moved=false}
       },true);
     });
   }
 
-  /* Resize arrow works without edit mode on mobile */
   function bindMobileResizeAlways(){
     document.addEventListener('click',e=>{
-      if(!isCoarse())return;
+      if(!window.matchMedia('(max-width:700px), (pointer:coarse)').matches)return;
       if(document.body.classList.contains('edit'))return;
       const btn=e.target.closest && e.target.closest('.tctl b[data-a="s"]');
       if(!btn)return;
       const tile=btn.closest('.tile');
       if(!tile)return;
-      e.preventDefault();e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       try{
         const n=SZ[(SZ.indexOf(szOf(tile))+1)%SZ.length];
         SZ.forEach(x=>x&&tile.classList.remove(x));
@@ -6231,10 +6358,8 @@ async function sendMessage(){
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
-  // Re-bind when home tiles are re-rendered
   const mo=new MutationObserver(()=>{bindLongPressDrag()});
-  const hv=()=>document.getElementById('home-view');
-  const startObs=()=>{const h=hv();if(h)mo.observe(h,{childList:true,subtree:true})};
+  const startObs=()=>{const h=document.getElementById('home-view');if(h)mo.observe(h,{childList:true,subtree:true})};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startObs,{once:true});else startObs();
 })();
 
@@ -6305,5 +6430,10 @@ async function sendMessage(){
 })();
 </script>
 
+
+<div id="nx-edit-bar" role="toolbar" aria-label="Personnalisation des tuiles" hidden>
+  <span class="nx-edit-label">Mode personnalisation</span>
+  <button type="button" id="nx-edit-done">Terminé</button>
+</div>
 </body>
 </html>
