@@ -2748,7 +2748,112 @@ function openViewer(i){const v=S.imgs[i];if(!v)return;S.vi=i;const w=$('#viewer'
  m.classList.remove('vz-in');m.style.setProperty('--vz-from',((S.vd||0)<0?'90deg':'-90deg'));S.vd=0;void m.offsetWidth;m.classList.add('vz-in');m.onanimationend=()=>m.classList.remove('vz-in');
  const im=new Image();im.onload=()=>{if(S.vi===i)m.src=v.u};if(v.u)im.src=v.u}
 const vgo=d=>{S.vd=d;openViewer((S.vi+d+S.imgs.length)%S.imgs.length)};
-async function dl(){const v=S.imgs[S.vi];try{const b=await (await fetch(v.u)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=v.t.replace(/[^\w-]+/g,'_')+'.'+(b.type.split('/')[1]||'jpg').replace('jpeg','jpg');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(e){open(v.u,'_blank','noopener')}}
+async function dl(){
+  const v=S.imgs[S.vi];
+  if(!v)return;
+  const btn=$('#v-dl');
+  const prevLabel=btn?btn.getAttribute('aria-label'):'';
+  if(btn){btn.disabled=true;btn.setAttribute('aria-label','Téléchargement…')}
+  const baseName=(String(v.t||'image').replace(/[^\w\u00C0-\u024F-]+/gi,'_').replace(/^_+|_+$/g,'').slice(0,80))||'image';
+  const extFromType=(type)=>{
+    const t=String(type||'').toLowerCase();
+    if(t.includes('png'))return'png';
+    if(t.includes('webp'))return'webp';
+    if(t.includes('gif'))return'gif';
+    if(t.includes('jpeg')||t.includes('jpg'))return'jpg';
+    return'jpg';
+  };
+  const saveBlobFile=(blob,name)=>{
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=name;
+    a.rel='noopener';
+    a.style.display='none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>a.remove(),1000);
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+  };
+  const fetchBlob=async(url)=>{
+    if(!url||!/^https?:\/\//i.test(url))throw new Error('URL invalide');
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const timer=ctrl?setTimeout(()=>ctrl.abort(),20000):null;
+    try{
+      const r=await fetch(url,{mode:'cors',credentials:'omit',signal:ctrl?ctrl.signal:undefined});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const blob=await r.blob();
+      if(!blob||!blob.size)throw new Error('Fichier vide');
+      return blob;
+    }finally{if(timer)clearTimeout(timer)}
+  };
+  const proxyBlob=async(url)=>{
+    if(typeof NS_WORKER==='undefined'||!NS_WORKER)throw new Error('Proxy indisponible');
+    return fetchBlob(NS_WORKER+'/proxy?url='+encodeURIComponent(url));
+  };
+  const canvasBlob=async()=>{
+    const img=$('#v-img');
+    if(!img||!img.complete||!img.naturalWidth)throw new Error('Aperçu indisponible');
+    const c=document.createElement('canvas');
+    c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const ctx=c.getContext('2d');
+    if(!ctx)throw new Error('Canvas indisponible');
+    ctx.drawImage(img,0,0);
+    const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('toBlob')),'image/jpeg',0.92));
+    return blob;
+  };
+  try{
+    let blob=null,source='';
+    const candidates=[v.u,v.th].filter((u,i,a)=>u&&a.indexOf(u)===i);
+    for(const url of candidates){
+      try{blob=await fetchBlob(url);source=url;break}catch(_){}
+    }
+    if(!blob){
+      for(const url of candidates){
+        try{blob=await proxyBlob(url);source=url;break}catch(_){}
+      }
+    }
+    if(!blob){
+      try{blob=await canvasBlob();source='canvas'}catch(_){}
+    }
+    if(!blob)throw new Error('Téléchargement impossible');
+    let type=blob.type||'';
+    if(!/^image\//i.test(type)){
+      // certains proxies renvoient application/octet-stream
+      try{
+        const head=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+        if(head[0]===0x89&&head[1]===0x50)type='image/png';
+        else if(head[0]===0xff&&head[1]===0xd8)type='image/jpeg';
+        else if(head[0]===0x47&&head[1]===0x49)type='image/gif';
+        else if(head[0]===0x52&&head[1]===0x49)type='image/webp';
+        else type='image/jpeg';
+        blob=new Blob([blob],{type:type});
+      }catch(_){blob=new Blob([blob],{type:'image/jpeg'});type='image/jpeg'}
+    }
+    const ext=extFromType(type);
+    saveBlobFile(blob,baseName+'.'+ext);
+  }catch(e){
+    console.warn('[NexSearch] Téléchargement image',e);
+    try{
+      // Dernier recours : forcer le téléchargement via le proxy sans ouvrir le site
+      const url=v.u||v.th;
+      if(typeof NS_WORKER!=='undefined'&&NS_WORKER&&url){
+        const blob=await proxyBlob(url);
+        saveBlobFile(blob,baseName+'.'+extFromType(blob.type));
+      }else if(btn){
+        btn.setAttribute('aria-label','Téléchargement impossible');
+      }
+    }catch(err){
+      console.warn('[NexSearch] Téléchargement image (repli)',err);
+      if(btn)btn.setAttribute('aria-label','Téléchargement impossible');
+    }
+  }finally{
+    if(btn){
+      btn.disabled=false;
+      setTimeout(()=>{if(prevLabel)btn.setAttribute('aria-label',prevLabel)},1500);
+    }
+  }
+}
 
 /* Actualités : ~10 médias */
 const FEEDS=[['franceinfo','https://www.francetvinfo.fr/titres.rss'],['Le Monde','https://www.lemonde.fr/rss/une.xml'],['France 24','https://www.france24.com/fr/rss'],['Le Figaro','https://www.lefigaro.fr/rss/figaro_actualites.xml'],['20 Minutes','https://www.20minutes.fr/feeds/rss-une.xml'],['RFI','https://www.rfi.fr/fr/rss'],['Ouest-France','https://www.ouest-france.fr/rss/une'],['Euronews','https://fr.euronews.com/rss'],['Courrier international','https://www.courrierinternational.com/feed/all/rss.xml'],['Libération','https://www.liberation.fr/arc/outboundfeeds/rss-all/collection/accueil-une/?outputType=xml']];
