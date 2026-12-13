@@ -1809,6 +1809,262 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
 #nx-advanced .nx-avatar:has(.nx-avatar-logo) { background:transparent!important; overflow:hidden; }
 @media(max-width:640px) { .nxai-brand-logo { width:27px; height:27px; } }
 </style>
+<style id="nx-perf-mobile-grids">
+
+
+        /* ==================================================================
+           NEXSEARCH PERF / MOBILE / GRIDS PATCH (2026-12)
+           ================================================================== */
+
+        /* --- Barre flottante « Terminé » (desktop edit mode only) --- */
+        #nx-edit-bar{
+          display:none;
+          position:fixed;
+          left:50%;
+          bottom:18px;
+          transform:translateX(-50%);
+          z-index:260;
+          background:rgba(18,20,24,.92);
+          backdrop-filter:blur(20px) saturate(140%);
+          -webkit-backdrop-filter:blur(20px) saturate(140%);
+          border:1px solid rgba(255,255,255,.18);
+          box-shadow:0 10px 36px rgba(0,0,0,.45);
+          padding:10px 14px;
+          gap:12px;
+          align-items:center;
+          border-radius:var(--r,0);
+          pointer-events:auto;
+        }
+        body.edit #nx-edit-bar{display:flex}
+        @media (max-width:700px),(pointer:coarse){
+          body.edit #nx-edit-bar{display:none!important}
+        }
+        #nx-edit-bar .nx-edit-label{
+          font-family:var(--font-light);
+          font-size:.95rem;
+          color:#ddd;
+          white-space:nowrap;
+        }
+        #nx-edit-done{
+          background:var(--accent);
+          color:#fff;
+          border:0;
+          padding:10px 18px;
+          cursor:pointer;
+          font-size:.95rem;
+          border-radius:var(--r,0);
+        }
+        #nx-edit-done:hover{filter:brightness(1.12)}
+
+        /* --- Flèche de redimensionnement toujours visible sur mobile --- */
+        @media (max-width:700px),(pointer:coarse){
+          .tiles-grid .tile .tctl{
+            display:flex!important;
+            background:transparent;
+            top:auto;right:auto;bottom:4px;left:4px;
+            gap:0;
+          }
+          .tiles-grid .tile .tctl b[data-a="l"],
+          .tiles-grid .tile .tctl b[data-a="r"]{display:none}
+          .tiles-grid .tile .tctl b[data-a="s"]{
+            display:flex;align-items:center;justify-content:center;
+            width:34px;height:34px;padding:0;
+            background:rgba(0,0,0,.55);
+            border:1px solid rgba(255,255,255,.25);
+            font-size:0;color:transparent;
+            border-radius:var(--r,0);
+          }
+          .tiles-grid .tile .tctl b[data-a="s"]::before{
+            content:"";
+            width:16px;height:16px;
+            background:currentColor;color:#fff;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+          }
+          /* Mode édition desktop sur mobile : garder toutes les commandes */
+          body.edit .tiles-grid .tile .tctl b[data-a="l"],
+          body.edit .tiles-grid .tile .tctl b[data-a="r"]{display:flex}
+          body.edit .tiles-grid .tile .tctl{background:rgba(0,0,0,.75);top:0;right:0;bottom:auto;left:auto}
+          body.edit .tiles-grid .tile .tctl b[data-a="s"]{width:auto;height:auto;padding:4px 9px;font-size:inherit;color:#fff;border:0}
+          body.edit .tiles-grid .tile .tctl b[data-a="s"]::before{display:none}
+        }
+
+        /* Long-press drag visual */
+        .tile.nx-dragging{
+          opacity:.92;
+          transform:scale(1.04)!important;
+          box-shadow:0 12px 40px rgba(0,0,0,.55);
+          z-index:50;
+          outline:2px solid var(--accent);
+        }
+        .tiles-grid.nx-drag-active .tile:not(.nx-dragging){transition:transform .18s ease}
+
+        /* Home mobile: denser, reliable grid */
+        @media (max-width:700px),(pointer:coarse){
+          #home-view{padding:16px 4%}
+          .tiles-grid{
+            grid-template-columns:repeat(2,minmax(0,1fr))!important;
+            grid-auto-rows:minmax(120px,auto)!important;
+            gap:10px!important;
+          }
+          .tiles-grid > .tile{
+            min-width:0!important;
+            width:100%!important;
+            max-width:100%!important;
+          }
+          .tiles-grid > .tile.wide,
+          .tiles-grid > .tile.large,
+          .tiles-grid > .tile.xwide{grid-column:span 2!important}
+          .tiles-grid > .tile.large{grid-row:span 2;min-height:250px}
+          /* News home: compact Metro cards */
+          #news-grid{
+            grid-template-columns:1fr!important;
+            gap:8px!important;
+            grid-auto-rows:auto!important;
+          }
+          #news-grid > .tile,
+          #news-grid > .tile.wide,
+          #news-grid > .tile.large,
+          #news-grid > .tile.xwide{
+            grid-column:1!important;
+            grid-row:auto!important;
+            min-height:96px!important;
+            height:auto!important;
+            max-height:none!important;
+          }
+          #news-grid > .tile .tile-main{
+            font-size:.95rem!important;
+            line-height:1.3;
+            display:-webkit-box;
+            -webkit-line-clamp:3;
+            -webkit-box-orient:vertical;
+            overflow:hidden;
+          }
+          #news-grid > .tile .tile-sub{font-size:.7rem}
+          #news-grid > .tile .tile-face{padding:12px}
+        }
+
+        /* --- Results: Actualités as Live Tiles --- */
+        .news-tiles{
+          display:grid;
+          grid-template-columns:repeat(6,minmax(0,1fr));
+          grid-auto-rows:112px;
+          grid-auto-flow:dense;
+          gap:10px;
+          margin-bottom:18px;
+        }
+        .news-tiles > a.tile{
+          text-decoration:none;
+          color:#fff;
+          min-width:0;
+          min-height:0;
+          background-size:cover;
+          background-position:center;
+        }
+        .news-tiles > a.tile.n-sm{grid-column:span 2;grid-row:span 2}
+        .news-tiles > a.tile.n-md{grid-column:span 3;grid-row:span 2}
+        .news-tiles > a.tile.n-lg{grid-column:span 4;grid-row:span 3}
+        .news-tiles > a.tile.n-xl{grid-column:span 6;grid-row:span 2}
+        .news-tiles .tile-main{
+          font-size:1rem;
+          display:-webkit-box;
+          -webkit-line-clamp:3;
+          -webkit-box-orient:vertical;
+          overflow:hidden;
+        }
+        .news-tiles .n-lg .tile-main,
+        .news-tiles .n-xl .tile-main{
+          font-size:1.25rem;
+          -webkit-line-clamp:4;
+        }
+        .news-tiles .tile-sub{font-size:.72rem;opacity:.95}
+        @media (max-width:900px){
+          .news-tiles{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:108px}
+          .news-tiles > a.tile.n-sm{grid-column:span 2}
+          .news-tiles > a.tile.n-md{grid-column:span 2}
+          .news-tiles > a.tile.n-lg{grid-column:span 4;grid-row:span 2}
+          .news-tiles > a.tile.n-xl{grid-column:span 4;grid-row:span 2}
+        }
+        @media (max-width:600px){
+          .news-tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:100px;gap:8px}
+          .news-tiles > a.tile.n-sm{grid-column:span 1;grid-row:span 2}
+          .news-tiles > a.tile.n-md{grid-column:span 2;grid-row:span 2}
+          .news-tiles > a.tile.n-lg{grid-column:span 2;grid-row:span 3}
+          .news-tiles > a.tile.n-xl{grid-column:span 2;grid-row:span 2}
+          .news-tiles .tile-main{font-size:.9rem;-webkit-line-clamp:3}
+        }
+
+        /* --- Images grid: fixed-ratio cells, no height drift --- */
+        .img-grid{
+          display:grid!important;
+          grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important;
+          gap:8px!important;
+          columns:auto!important;
+        }
+        .img-grid > a{
+          display:block!important;
+          width:100%!important;
+          margin:0!important;
+          aspect-ratio:1 / 1;
+          overflow:hidden;
+          background:#181818;
+          break-inside:auto!important;
+        }
+        .img-grid img{
+          width:100%!important;
+          height:100%!important;
+          object-fit:cover!important;
+          max-height:none!important;
+          display:block;
+        }
+        .img-grid > a:nth-child(7n+1){aspect-ratio:4/5}
+        .img-grid > a:nth-child(7n+3){aspect-ratio:5/4}
+        .img-grid > a:nth-child(7n+5){aspect-ratio:1/1}
+        @media (max-width:700px){
+          .img-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+        }
+        @media (min-width:1200px){
+          .img-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important}
+        }
+
+        /* --- Videos grid: uniform cards --- */
+        .video-grid{
+          display:grid!important;
+          grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important;
+          gap:12px!important;
+          columns:auto!important;
+        }
+        .video-card{
+          display:flex!important;
+          flex-direction:column;
+          width:100%!important;
+          margin:0!important;
+          break-inside:auto!important;
+          background:rgba(255,255,255,.08);
+          overflow:hidden;
+          cursor:pointer;
+        }
+        .video-card img{
+          width:100%!important;
+          height:auto!important;
+          aspect-ratio:16/9!important;
+          object-fit:cover!important;
+          display:block;
+        }
+        .video-card .tile-main{
+          padding:8px 10px 2px;
+          font-size:.95rem;
+          display:-webkit-box;
+          -webkit-line-clamp:2;
+          -webkit-box-orient:vertical;
+          overflow:hidden;
+        }
+        .video-card .tile-sub{padding:0 10px 10px;font-size:.75rem;color:#aaa}
+        @media (max-width:700px){
+          .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+        }
+
+</style>
 </head>
 <body>
 
@@ -2548,7 +2804,7 @@ async function initNews(){const g=$('#news-grid');let G=[];
  const r=await Promise.allSettled((await countryNewsFeeds()||FEEDS).map(async([n,u])=>[n,(await feedItems(u)).slice(0,6)]));
  r.forEach(x=>{if(x.status==='fulfilled')G.push(x.value)});
  if(G.length<10){try{const have=G.map(x=>x[0].toLowerCase());(await gdelt()).forEach(x=>{if(G.length<10&&!have.some(h=>x[0].includes(h.replace(/\s/g,''))))G.push(x)})}catch(e){}}
- G.forEach(([n,N],k)=>{let cur=0;const t=document.createElement('div');t.className='tile live turnstyle-tile '+(k==0?'xwide':'wide');t.dataset.id='news'+k;
+ G.forEach(([n,N],k)=>{let cur=0;const t=document.createElement('div');t.className='tile live turnstyle-tile '+(k==0?'wide':'');t.dataset.id='news'+k;
   t.innerHTML=`<div class="live-tile-inner"><div class="tile-face"><div class="tile-sub">${esc(n)}</div><div class="tile-main">${esc(cutWords(N[0].t,130))}</div></div><div class="tile-face back"><div class="tile-sub">${esc(n)}</div><div class="tile-main">${esc(cutWords((N[1]||N[0]).t,130))}</div></div></div>`;
   t.onclick=()=>{if(!document.body.classList.contains('edit')&&/^https?:/.test(N[cur].l))open(N[cur].l,'_blank','noopener')};
   g.appendChild(t);addCtl(t);rotor(t,()=>N.length,(f,i)=>{cur=i;f.querySelector('.tile-main').textContent=N[i].t},7000,11000)});
@@ -2590,7 +2846,7 @@ const lyricsCard=data=>{
  if(u.protocol!=='https:'||!/(^|\.)paroles\.net$/i.test(u.hostname))return '';
  return '<section class="lyrics-card" aria-label="Résultat Paroles"><div class="lyrics-title">'+esc(data.title||'Chanson')+'</div><div class="lyrics-meta">'+esc(data.artist||'Artiste inconnu')+'</div><div class="lyrics-source">Source : Paroles.net</div><a class="lyrics-open" href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">Voir les paroles</a></section>';
 };
-const nsResult=r=>({t:r.title||r.name||'Résultat sans titre',l:r.url||r.page||r.image||'',d:r.description||r.snippet||'',p:r.date||'',source:r.source||''});
+const nsResult=r=>({t:r.title||r.name||'Résultat sans titre',l:r.url||r.page||r.image||'',d:r.description||r.snippet||'',p:r.date||r.published||r.pubDate||'',source:r.source||r.publisher||'',img:r.image||r.thumbnail||r.thumb||r.enclosure||''});
 /* Correction : anti-pourriels « fermes miroirs » — pages sans rapport avec le
    sujet qui recopient la requête dans leur URL (?q=…-slug-…). Elles polluent
    surtout les résultats d'images ; le filtre s'applique aussi au web. */
@@ -2629,14 +2885,27 @@ TABS.images=async(q,e,pg)=>{
  const a=R.map(r=>({t:r.title||'Image',th:r.thumbnail||r.image||'',u:r.image||r.thumbnail||'',p:r.page||r.url||r.image||''})).filter(i=>i.th&&i.p&&!spamPage(i.p));
  if(!a.length)throw Error('Aucune image');
  const off=pg?S.imgs.length:0;S.imgs=pg?S.imgs.concat(a):a;
- const h=a.map((i,k)=>`<a href="${safe(i.p)}" data-vi="${off+k}" title="${esc(i.t)}"><img loading="lazy" src="${safe(i.th)}" alt="${esc(i.t)}"></a>`).join('');
+ const h=a.map((i,k)=>`<a href="${safe(i.p)}" data-vi="${off+k}" title="${esc(i.t)}"><img loading="lazy" decoding="async" src="${safe(i.th)}" alt="${esc(i.t)}"></a>`).join('');
  return pg?h:'<div class="img-grid" id="lst">'+h+'</div>'
 };
 TABS['actualités']=async(q,e,pg)=>{
  if(pg)return '';
  const a=await nsCached('worker-news:'+q.trim().toLowerCase(),180000,()=>nsWorker('news',q));
  const R=fresh(a.map(nsResult));if(!R.length)throw Error('Aucune actualité');
- return nsMix(R.slice(0,30),nentry)
+ const sizes=['n-md','n-sm','n-lg','n-sm','n-md','n-sm','n-xl','n-sm','n-md','n-lg'];
+ const tile=(r,i)=>{
+   const sz=sizes[i%sizes.length];
+   const img=r.img||r.image||r.thumbnail||'';
+   const bg=img?('background-image:url('+JSON.stringify(String(img))+')'):'';
+   const hostName=(r.source||host(r.l)||'').replace(/^www\./,'');
+   const when=r.p||r.date||'';
+   return '<a class="tile '+sz+'" href="'+safe(r.l)+'" target="_blank" rel="noopener" style="'+bg+'">'
+     +(img?'<div class="tile-overlay"></div>':'')
+     +'<div class="tile-sub">'+esc(cutWords(hostName||'Actualité',40))+(when?' · '+esc(cutWords(String(when),24)):'')+'</div>'
+     +'<div class="tile-main">'+esc(cutWords(r.t,sz==='n-sm'?70:sz==='n-lg'||sz==='n-xl'?140:100))+'</div>'
+     +'</a>';
+ };
+ return '<div class="news-tiles" id="lst">'+R.slice(0,30).map(tile).join('')+'</div>';
 };
 /* Extraction robuste d'un identifiant YouTube (watch, youtu.be, shorts, embed, live). */
 function nxYtId(raw){
@@ -2716,7 +2985,7 @@ async function nxGatherVideos(q){
 TABS['vidéos']=async(q,e)=>{
   const v=await nxGatherVideos(q);
   if(!v.length)throw Error('Aucun résultat trouvé pour cette recherche.');
-  return '<div class="video-grid">'+v.map(x=>`<div class="video-card" data-yt="${esc(x.id)}"><img loading="lazy" src="${safe(x.th)}" alt=""><div class="tile-main">${esc(x.t)}</div><div class="tile-sub">${esc(x.a)}</div></div>`).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e)
+  return '<div class="video-grid">'+v.map(x=>`<div class="video-card" data-yt="${esc(x.id)}"><img loading="lazy" decoding="async" src="${safe(x.th)}" alt=""><div class="tile-main">${esc(x.t)}</div><div class="tile-sub">${esc(x.a)}</div></div>`).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e)
 };
 TABS.cartes=async(q,e)=>{const L=(()=>{try{return JSON.parse(localStorage.getItem('nexloc')||'null')}catch(x){return null}})();
  const a=await jget('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+e);if(!a.length)throw 0;
@@ -4151,7 +4420,13 @@ TABS.web=async function(q,e,pg){
  }
  function buildCodePreview(entry,files){
    const map=new Map((files||[]).map(f=>[f.path,f.content]));
-   const source=map.get(entry)||'<!doctype html><html><head><meta charset="utf-8"><title>Aperçu</title></head><body></body></html>';
+   const source=map.get(entry)||'<!doctype html><html><head><meta charset="utf-8"><title>Aperçu</title></head><body>
+<div id="nx-edit-bar" role="toolbar" aria-label="Personnalisation des tuiles">
+  <span class="nx-edit-label">Mode personnalisation</span>
+  <button type="button" id="nx-edit-done">Terminé</button>
+</div>
+
+</body></html>';
    const doc=new DOMParser().parseFromString(source,'text/html');
    doc.querySelectorAll('link[rel="stylesheet"][href]').forEach(link=>{
      const path=resolveAssetPath(entry,link.getAttribute('href')),css=path?map.get(path):null;
@@ -5828,6 +6103,142 @@ async function sendMessage(){
 </script>
 
 
+<script id="nx-mobile-edit-patch">
+
+/* ===== NexSearch mobile long-press + edit bar + search race safety (patch) ===== */
+(function(){
+  'use strict';
+  const isCoarse=()=>window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
+
+  function setEditMode(on){
+    document.body.classList.toggle('edit', !!on);
+    const chk=document.getElementById('edit-chk');
+    if(chk && chk.checked !== !!on){chk.checked=!!on}
+    const bar=document.getElementById('nx-edit-bar');
+    if(bar){
+      // CSS handles visibility via body.edit + media queries
+    }
+  }
+
+  function bindEditBar(){
+    const done=document.getElementById('nx-edit-done');
+    const chk=document.getElementById('edit-chk');
+    if(done){
+      done.addEventListener('click',()=>{
+        try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
+        setEditMode(false);
+      });
+    }
+    if(chk && !chk.dataset.nxEditBound){
+      chk.dataset.nxEditBound='1';
+      chk.addEventListener('change',e=>setEditMode(e.target.checked));
+    }
+  }
+
+  /* Long-press drag for home tiles on mobile (does not require edit mode) */
+  function bindLongPressDrag(){
+    const grids=[...document.querySelectorAll('#home-view .tiles-grid')];
+    grids.forEach(grid=>{
+      if(grid.dataset.nxLp==='1')return;
+      grid.dataset.nxLp='1';
+      let pressTimer=null, dragging=null, startX=0, startY=0, moved=false, origin=null;
+
+      const clearTimer=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}};
+
+      const endDrag=()=>{
+        clearTimer();
+        if(dragging){
+          dragging.classList.remove('nx-dragging');
+          grid.classList.remove('nx-drag-active');
+          try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
+          dragging=null;
+        }
+        origin=null;moved=false;
+      };
+
+      grid.addEventListener('pointerdown',e=>{
+        if(!isCoarse())return;
+        if(e.pointerType==='mouse' && e.button!==0)return;
+        const tile=e.target.closest('.tile');
+        if(!tile || !grid.contains(tile))return;
+        if(e.target.closest('.tctl'))return; // resize handle
+        if(document.body.classList.contains('edit'))return; // desktop controls handle it
+        startX=e.clientX; startY=e.clientY; moved=false; origin=tile;
+        clearTimer();
+        pressTimer=setTimeout(()=>{
+          if(!origin || !origin.isConnected)return;
+          dragging=origin;
+          dragging.classList.add('nx-dragging');
+          grid.classList.add('nx-drag-active');
+          try{dragging.setPointerCapture(e.pointerId)}catch(_){}
+        },420);
+      },{passive:true});
+
+      grid.addEventListener('pointermove',e=>{
+        if(!origin)return;
+        const dx=e.clientX-startX, dy=e.clientY-startY;
+        if(!dragging){
+          if(Math.hypot(dx,dy)>12){clearTimer(); origin=null}
+          return;
+        }
+        e.preventDefault();
+        moved=true;
+        // Swap with tile under pointer
+        const el=document.elementFromPoint(e.clientX,e.clientY);
+        const over=el && el.closest && el.closest('.tile');
+        if(over && over!==dragging && over.parentNode===grid){
+          const rect=over.getBoundingClientRect();
+          const before=(e.clientY<rect.top+rect.height/2)||(e.clientX<rect.left+rect.width/2);
+          if(before) grid.insertBefore(dragging, over);
+          else grid.insertBefore(dragging, over.nextSibling);
+        }
+      },{passive:false});
+
+      ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
+        grid.addEventListener(ev,()=>{endDrag()},{passive:true});
+      });
+
+      // Prevent click after drag
+      grid.addEventListener('click',e=>{
+        if(moved){e.preventDefault();e.stopPropagation();moved=false}
+      },true);
+    });
+  }
+
+  /* Resize arrow works without edit mode on mobile */
+  function bindMobileResizeAlways(){
+    document.addEventListener('click',e=>{
+      if(!isCoarse())return;
+      if(document.body.classList.contains('edit'))return;
+      const btn=e.target.closest && e.target.closest('.tctl b[data-a="s"]');
+      if(!btn)return;
+      const tile=btn.closest('.tile');
+      if(!tile)return;
+      e.preventDefault();e.stopPropagation();
+      try{
+        const n=SZ[(SZ.indexOf(szOf(tile))+1)%SZ.length];
+        SZ.forEach(x=>x&&tile.classList.remove(x));
+        if(n)tile.classList.add(n);
+        if(typeof saveLayout==='function')saveLayout();
+      }catch(_){}
+    },true);
+  }
+
+  function boot(){
+    bindEditBar();
+    bindLongPressDrag();
+    bindMobileResizeAlways();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+  // Re-bind when home tiles are re-rendered
+  const mo=new MutationObserver(()=>{bindLongPressDrag()});
+  const hv=()=>document.getElementById('home-view');
+  const startObs=()=>{const h=hv();if(h)mo.observe(h,{childList:true,subtree:true})};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startObs,{once:true});else startObs();
+})();
+
+</script>
 <script id="nex-preloader-controller">
 /* Préloader de premier chargement : n'intervient jamais dans la navigation interne. */
 (function(){
