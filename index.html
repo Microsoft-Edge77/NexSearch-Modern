@@ -2128,6 +2128,75 @@ html body.edit #nx-edit-bar{
 #news-grid>.tile[data-nsz="s"] .tile-main{font-size:.8rem;-webkit-line-clamp:4}
 #news-grid>.tile[data-nsz="l"] .tile-main{font-size:1.25rem;-webkit-line-clamp:6}
 #news-grid .tile-sub{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== Onglet Actualités (résultats Web) : même logique dense que #news-grid ===== */
+#tab-viewport .nx-results-grid.nx-news-results{
+  display:grid !important;
+  grid-auto-flow:row !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  grid-auto-rows:120px !important;
+  gap:10px !important;
+  margin:0 0 18px !important;
+  align-items:stretch !important;
+}
+#tab-viewport .nx-results-grid.nx-news-results > .tile{
+  display:block !important;
+  min-height:0 !important;
+  height:auto !important;
+  min-width:0 !important;
+  width:auto !important;
+  padding:0 !important;
+  margin:0 !important;
+  position:relative !important;
+  overflow:hidden !important;
+  background-size:cover !important;
+  background-position:center !important;
+}
+#tab-viewport .nx-results-grid.nx-news-results > .tile .live-tile-inner{
+  position:absolute;inset:0;width:auto;height:auto;min-height:0;
+  transition:transform .8s cubic-bezier(.4,0,.2,1);
+  transform-style:preserve-3d;
+}
+#tab-viewport .nx-results-grid.nx-news-results .tile-face{
+  min-height:0;padding:10px 12px;overflow:hidden;box-sizing:border-box;
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:var(--tile-bg);
+  background-size:cover;background-position:center;
+}
+#tab-viewport .nx-results-grid.nx-news-results .tile-face.back{
+  transform:rotateY(180deg);
+  background:color-mix(in srgb,var(--accent) 55%,#000);
+}
+#tab-viewport .nx-results-grid.nx-news-results > .tile.nx-colored .tile-face{
+  background:var(--nx-tile-color,var(--accent));
+}
+#tab-viewport .nx-results-grid.nx-news-results > .tile.nx-colored .tile-face.back{
+  background:color-mix(in srgb,var(--nx-tile-color,var(--accent)) 70%,#000);
+}
+#tab-viewport .nx-results-grid.nx-news-results .tile-main{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;
+  overflow:hidden;overflow-wrap:anywhere;line-height:1.25;font-size:.9rem;
+  z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.85);color:#fff;
+}
+#tab-viewport .nx-results-grid.nx-news-results > .tile[data-nsz="s"] .tile-main{font-size:.8rem;-webkit-line-clamp:4}
+#tab-viewport .nx-results-grid.nx-news-results > .tile[data-nsz="l"] .tile-main{font-size:1.2rem;-webkit-line-clamp:6}
+#tab-viewport .nx-results-grid.nx-news-results > .tile[data-nsz="m"] .tile-main{font-size:.95rem;-webkit-line-clamp:5}
+#tab-viewport .nx-results-grid.nx-news-results .tile-sub{
+  font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.85);color:#fff;
+}
+#tab-viewport .nx-results-grid.nx-news-results .tile-overlay{
+  position:absolute;inset:0;background:rgba(0,0,0,.38);z-index:1;pointer-events:none;
+}
+@media (max-width:900px){
+  #tab-viewport .nx-results-grid.nx-news-results{grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-auto-rows:112px !important;gap:8px !important}
+}
+@media (max-width:560px){
+  #tab-viewport .nx-results-grid.nx-news-results{grid-template-columns:repeat(2,minmax(0,1fr)) !important;grid-auto-rows:104px !important;gap:8px !important}
+  #tab-viewport .nx-results-grid.nx-news-results > .tile[data-nsz="l"] .tile-main{font-size:1.05rem;-webkit-line-clamp:5}
+}
+
 /* Mode déplacement : animation bien visible, sans rejouer l'entrée Turnstile (cause des « flashs ») */
 @keyframes nx-wiggle{0%{transform:rotate(-1.2deg) scale(1.03)}100%{transform:rotate(1.2deg) scale(1.03)}}
 @keyframes nx-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
@@ -3022,7 +3091,7 @@ function newsFill(g){const ts=[...g.querySelectorAll('.tile')];if(!ts.length)ret
  const r=ts.length%cols;if(!r)return;
  const last=ts[ts.length-1];
  last.style.setProperty('grid-column',r===1?'1 / -1':'span '+(cols-r+1),'important')}
-window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsPack(g)},{passive:true});
+window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsPack(g);const rg=document.querySelector('#tab-viewport .nx-results-grid.nx-news-results');if(rg&&rg.children.length)newsPack(rg)},{passive:true});
 document.addEventListener('DOMContentLoaded',()=>{const p=$('#px-in');
  const show=()=>{p.value=S.px===NS_PX?NS_LBL:S.px};
  if(S.px===NS_PX)lset('nex_px','');
@@ -3104,30 +3173,50 @@ TABS['actualités']=async(q,e,pg)=>{
  if(pg)return '';
  const a=await nsCached('worker-news:'+q.trim().toLowerCase(),180000,()=>nsWorker('news',q));
  const R=fresh(a.map(nsResult));if(!R.length)throw Error('Aucune actualité');
- const sizes=['wide','','large','','wide','','','wide','large','wide'];
+ /* ~40 % de tuiles colorées Metro (PAL), 60 % grises transparentes ; ordre mélangé stable. */
+ const coloredIdx=new Set();
+ const n=Math.min(R.length,30);
+ const want=Math.max(1,Math.round(n*0.4));
+ for(let i=0;coloredIdx.size<want&&i<n*3;i++){coloredIdx.add((i*3+1)%n)}
  const tile=(r,i)=>{
-  const sz=sizes[i%sizes.length];
-  const cls='tile live turnstyle-tile'+(sz?(' '+sz):'');
-  const img=r.img||'';
-  const bg=img?('background-image:url('+JSON.stringify(String(img))+');background-size:cover;background-position:center'):'';
-  const src=esc(cutWords(r.source||host(r.l)||'Actualité',40));
+  const srcRaw=r.source||host(r.l)||'Actualité';
+  const src=esc(cutWords(srcRaw,40));
   const when=r.p?(' · '+esc(cutWords(String(r.p),24))):'';
-  const titleMax=sz==='large'?140:sz==='wide'?110:70;
-  return '<a class="'+cls+'" href="'+safe(r.l)+'" target="_blank" rel="noopener" style="text-decoration:none;'+bg+'">'
+  const isCol=coloredIdx.has(i);
+  const color=isCol?PAL[([...srcRaw].reduce((a,c)=>a+c.charCodeAt(0),0)+i)%PAL.length]:'';
+  const img=r.img||'';
+  const aBg=img?('background-image:url('+JSON.stringify(String(img))+');background-size:cover;background-position:center;'):'';
+  const cls='tile live turnstyle-tile'+(isCol?' nx-colored':'');
+  const style='text-decoration:none;'+aBg+(isCol?('--nx-tile-color:'+color+';'):'');
+  /* Titres / résumés adaptés ; newsPack ajuste data-nsz ensuite. */
+  return '<a class="'+cls+'" href="'+safe(r.l)+'" target="_blank" rel="noopener" style="'+style+'" data-nx-news="1">'
     +(img?'<div class="tile-overlay"></div>':'')
     +'<div class="live-tile-inner">'
-    +'<div class="tile-face" style="'+(img?'background:transparent':'')+'">'
+    +'<div class="tile-face"'+(img?' style="background:transparent"':'')+'>'
     +'<div class="tile-sub">'+src+when+'</div>'
-    +'<div class="tile-main">'+esc(cutWords(r.t,titleMax))+'</div>'
+    +'<div class="tile-main">'+esc(cutWords(r.t,130))+'</div>'
     +'</div>'
     +'<div class="tile-face back">'
     +'<div class="tile-sub">'+src+'</div>'
-    +'<div class="tile-main">'+esc(cutWords(r.d||r.t,140))+'</div>'
+    +'<div class="tile-main">'+esc(cutWords(r.d||r.t,160))+'</div>'
     +'<div class="tile-sub">Lire l’article ›</div>'
     +'</div></div></a>';
  };
- return '<div class="tiles-grid nx-results-grid" id="lst">'+R.slice(0,30).map(tile).join('')+'</div>';
+ return '<div class="tiles-grid nx-results-grid nx-news-results" id="lst">'+R.slice(0,30).map(tile).join('')+'</div>';
 };
+function nxActivateNewsResults(root){
+ const g=(root||document).querySelector('#tab-viewport .nx-results-grid.nx-news-results');
+ if(!g)return;
+ try{if(typeof newsPack==='function')newsPack(g)}catch(_){}
+ g.querySelectorAll('.tile.live').forEach((t,i)=>{
+  if(t.dataset.nxRotor==='1')return;
+  t.dataset.nxRotor='1';
+  /* Cycles décalés pour un effet Live Tile authentique (pas tous en même temps). */
+  const min=6500+((i*1100)%5000);
+  const max=min+4500;
+  try{rotor(t,()=>2,null,min,max)}catch(_){}
+ });
+}
 /* Extraction robuste d'un identifiant YouTube (watch, youtu.be, shorts, embed, live). */
 function nxYtId(raw){
   if(!raw)return '';
@@ -3260,6 +3349,7 @@ renderTab=async function(more){const id=more?S.rid:++S.rid,q=S.q,e=encodeURIComp
   const mb=$('#more-btn');if(mb)mb.parentElement.remove();
   if(more)$('#lst').insertAdjacentHTML('beforeend',h);else box(h);
   try{const rg=document.querySelector('#tab-viewport .nx-results-grid');if(rg&&typeof newsFill==='function')newsFill(rg)}catch(_){}
+  try{if(t==='actualités'&&typeof nxActivateNewsResults==='function')nxActivateNewsResults()}catch(_){}
   if(!more&&t==='cartes')$('#tab-viewport').insertAdjacentHTML('afterbegin','<div class="widget-box" style="max-width:none"><div class="w-title">Choisir un lieu</div><button class="calc-btn" style="margin-top:10px;background:var(--accent)" onclick="openLoc()">Ouvrir le sélecteur</button></div>');
   
   if(!more&&t==='web')overview(q,id);
