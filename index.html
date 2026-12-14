@@ -988,6 +988,18 @@ html.no-anim body #settings-panel.open > *{
 #home-view .tile>.nxr-fill,#home-view .tile>.nxr-ring{position:absolute;inset:0;display:block;pointer-events:none;z-index:7;border-radius:inherit;opacity:0;transition:opacity .2s ease}
 #home-view .tile>.nxr-fill{background:radial-gradient(circle 120px at var(--mx,-999px) var(--my,-999px),rgba(255,255,255,.22),rgba(255,255,255,0));opacity:var(--rf,0)}
 #home-view .tile>.nxr-ring{padding:2px;background:radial-gradient(circle 150px at var(--mx,-999px) var(--my,-999px),rgba(255,255,255,.95),rgba(255,255,255,0));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:var(--rv,0)}
+/* Liquid Cursor — Bing Image du jour : pas de Reveal Windows 10 sur cette tuile */
+#bing-tile>.nxr-fill,#bing-tile>.nxr-ring{display:none!important}
+#bing-tile .tile-face.back{overflow:hidden}
+#bing-tile .bing-liquid{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .32s ease;border-radius:inherit}
+#bing-tile .bing-liquid.is-on{opacity:1}
+#bing-tile .bing-liquid canvas{display:block;width:100%;height:100%;border-radius:inherit}
+#bing-tile .tile-face.back>.tile-sub,
+#bing-tile .tile-face.back>.tile-main{position:relative;z-index:2}
+#bing-tile .tile-face.back>.tile-main{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+@media (hover:none),(pointer:coarse){
+  #bing-tile .bing-liquid{display:none!important}
+}
 
     
 /* ===== Mode IA — NexAI Conversation ===== */
@@ -4206,6 +4218,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
   var R=170,tiles=[],px=-1e4,py=-1e4,raf=0;
   function add(t){
     if(t.__nxr)return;t.__nxr=1;
+    if(t.id==='bing-tile')return; /* Liquid Cursor dédié : pas de Reveal Win10 */
     var f=document.createElement('i');f.className='nxr-fill';f.setAttribute('aria-hidden','true');
     var r=document.createElement('i');r.className='nxr-ring';r.setAttribute('aria-hidden','true');
     t.appendChild(f);t.appendChild(r);tiles.push(t);
@@ -4235,6 +4248,267 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
   window.addEventListener('scroll',ask,{passive:true});
 })();
 </script>
+
+<script id="bing-liquid-cursor">
+/* ======================================================================
+   LIQUID CURSOR — verso de la tuile Bing Image du jour uniquement
+   ====================================================================== */
+(function bingLiquidCursor(){
+  'use strict';
+  if(window.__nexBingLiquid)return;window.__nexBingLiquid=true;
+
+  var finePointer=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+  if(!finePointer)return;
+
+  var tile=document.getElementById('bing-tile');
+  if(!tile)return;
+  var inner=tile.querySelector('.live-tile-inner');
+  var back=tile.querySelector('.tile-face.back');
+  if(!inner||!back)return;
+
+  var layer=document.createElement('div');
+  layer.className='bing-liquid';
+  layer.setAttribute('aria-hidden','true');
+  var canvas=document.createElement('canvas');
+  layer.appendChild(canvas);
+  back.insertBefore(layer,back.firstChild);
+
+  var ctx=canvas.getContext('2d');
+  if(!ctx){layer.remove();return}
+
+  var img=new Image();
+  img.decoding='async';
+  /* Pas de crossOrigin : les CDN Bing bloquent souvent CORS ; le canvas sert uniquement à l'affichage. */
+  var imgReady=false;
+  var imgURL='';
+
+  var active=false;      /* souris sur le verso affiché */
+  var flipped=false;     /* état réel .flipped */
+  var visible=false;     /* effet allumé */
+  var raf=0;
+  var mx=-1e4,my=-1e4;
+  var cx=-1e4,cy=-1e4;  /* position lissée (liquide) */
+  var radius=0;
+  var targetRadius=0;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=0,h=0;
+  var noiseT=0;
+  var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function isFlipped(){return inner.classList.contains('flipped')}
+
+  function readImageURL(){
+    /* Priorité : image déjà appliquée sur la face avant par initBing */
+    var front=tile.querySelector('.tile-face:not(.back)');
+    var bg=front&&front.style.backgroundImage||'';
+    var m=bg.match(/url\(["']?([^"')]+)["']?\)/);
+    if(m&&m[1])return m[1];
+    try{
+      var raw=localStorage.getItem('nex_bing');
+      if(raw){var j=JSON.parse(raw);if(j&&j.url)return j.url}
+    }catch(e){}
+    return '';
+  }
+
+  function setImage(url){
+    if(!url||url===imgURL)return;
+    imgURL=url;
+    imgReady=false;
+    img.onload=function(){imgReady=true;if(visible)paint()};
+    img.onerror=function(){imgReady=false};
+    try{img.src=url}catch(e){imgReady=false}
+  }
+
+  function sizeCanvas(){
+    var r=back.getBoundingClientRect();
+    var nw=Math.max(1,Math.round(r.width));
+    var nh=Math.max(1,Math.round(r.height));
+    if(nw===w&&nh===h)return;
+    w=nw;h=nh;
+    canvas.width=Math.round(w*dpr);
+    canvas.height=Math.round(h*dpr);
+    canvas.style.width=w+'px';
+    canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function drawCover(image,cw,ch){
+    var iw=image.naturalWidth||image.width;
+    var ih=image.naturalHeight||image.height;
+    if(!iw||!ih)return;
+    var s=Math.max(cw/iw,ch/ih);
+    var dw=iw*s,dh=ih*s;
+    var dx=(cw-dw)/2,dy=(ch-dh)/2;
+    ctx.drawImage(image,dx,dy,dw,dh);
+  }
+
+  function organicBlob(x,y,r,t){
+    /* Contour organique : cercle déformé par quelques sinusoïdes */
+    var steps=36;
+    ctx.beginPath();
+    for(var i=0;i<=steps;i++){
+      var a=(i/steps)*Math.PI*2;
+      var wobble=1
+        +0.08*Math.sin(a*3+t*1.7)
+        +0.05*Math.sin(a*5-t*2.3)
+        +0.04*Math.cos(a*2+t*1.1);
+      var rr=r*wobble;
+      var px=x+Math.cos(a)*rr;
+      var py=y+Math.sin(a)*rr;
+      if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+  }
+
+  function paint(){
+    if(!ctx||!w||!h)return;
+    ctx.clearRect(0,0,w,h);
+    if(!imgReady||radius<0.5)return;
+
+    /* Image pleine, puis masque liquide en destination-in */
+    drawCover(img,w,h);
+    ctx.globalCompositeOperation='destination-in';
+    var g=ctx.createRadialGradient(cx,cy,radius*0.15,cx,cy,radius);
+    g.addColorStop(0,'rgba(0,0,0,1)');
+    g.addColorStop(0.55,'rgba(0,0,0,.92)');
+    g.addColorStop(0.82,'rgba(0,0,0,.35)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;
+    organicBlob(cx,cy,radius,noiseT);
+    ctx.fill();
+    /* second passage plus doux pour le bord fluide */
+    ctx.beginPath();
+    ctx.arc(cx,cy,radius*0.92,0,Math.PI*2);
+    ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+  }
+
+  function tick(){
+    raf=0;
+    if(!flipped){
+      radius+=(0-radius)*0.22;
+      if(radius<0.4){
+        radius=0;
+        layer.classList.remove('is-on');
+        visible=false;
+        ctx&&ctx.clearRect(0,0,w,h);
+        return;
+      }
+      paint();
+      raf=requestAnimationFrame(tick);
+      return;
+    }
+
+    if(active){
+      if(cx<-1e3){cx=mx;cy=my}
+      else{
+        cx+=(mx-cx)*(reduced?1:0.18);
+        cy+=(my-cy)*(reduced?1:0.18);
+      }
+      targetRadius=Math.min(w,h)*0.38;
+      radius+=(targetRadius-radius)*(reduced?1:0.16);
+      noiseT+=0.045;
+    }else{
+      targetRadius=0;
+      radius+=(0-radius)*(reduced?1:0.2);
+    }
+
+    if(radius>0.4){
+      if(!visible){layer.classList.add('is-on');visible=true}
+      paint();
+      raf=requestAnimationFrame(tick);
+    }else{
+      radius=0;
+      layer.classList.remove('is-on');
+      visible=false;
+      ctx&&ctx.clearRect(0,0,w,h);
+    }
+  }
+
+  function askFrame(){
+    if(!raf)raf=requestAnimationFrame(tick);
+  }
+
+  function hardReset(){
+    active=false;
+    targetRadius=0;
+    radius=0;
+    cx=mx=-1e4;cy=my=-1e4;
+    layer.classList.remove('is-on');
+    visible=false;
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    if(ctx)ctx.clearRect(0,0,w,h);
+  }
+
+  function onFlipChange(){
+    var now=isFlipped();
+    if(now===flipped)return;
+    flipped=now;
+    if(!flipped){
+      /* Retournement vers l'avant : extinction immédiate du liquid */
+      hardReset();
+    }else{
+      sizeCanvas();
+      if(!imgURL)setImage(readImageURL());
+      askFrame();
+    }
+  }
+
+  /* Synchronisation stricte avec l'état .flipped (manuel + rotor) */
+  new MutationObserver(function(){onFlipChange()}).observe(inner,{attributes:true,attributeFilter:['class']});
+  flipped=isFlipped();
+
+  tile.addEventListener('pointerenter',function(e){
+    if(e.pointerType&&e.pointerType!=='mouse')return;
+    if(!isFlipped())return;
+    active=true;
+    var b=back.getBoundingClientRect();
+    mx=e.clientX-b.left;my=e.clientY-b.top;
+    sizeCanvas();
+    if(!imgURL)setImage(readImageURL());
+    askFrame();
+  });
+  tile.addEventListener('pointermove',function(e){
+    if(e.pointerType&&e.pointerType!=='mouse')return;
+    if(!isFlipped()){if(active||visible)hardReset();return}
+    active=true;
+    var b=back.getBoundingClientRect();
+    mx=e.clientX-b.left;my=e.clientY-b.top;
+    askFrame();
+  },{passive:true});
+  tile.addEventListener('pointerleave',function(){
+    active=false;
+    askFrame();
+  });
+
+  /* Clic qui déclenche un flip : couper avant la transition visuelle */
+  tile.addEventListener('click',function(){
+    /* le flip se produit dans le gestionnaire existant ; on force un check au prochain frame */
+    requestAnimationFrame(onFlipChange);
+  },true);
+
+  window.addEventListener('resize',function(){
+    if(flipped){sizeCanvas();if(visible)paint()}
+  },{passive:true});
+
+  /* Récupérer l'URL dès que initBing l'a posée */
+  function watchImage(){
+    var u=readImageURL();
+    if(u)setImage(u);
+  }
+  watchImage();
+  var imgObs=new MutationObserver(watchImage);
+  var front=tile.querySelector('.tile-face:not(.back)');
+  if(front)imgObs.observe(front,{attributes:true,attributeFilter:['style']});
+  try{
+    window.addEventListener('storage',function(e){if(e.key==='nex_bing')watchImage()});
+  }catch(_){}
+
+  /* Expose un petit hook de diagnostic non intrusif */
+  try{window.__nexBingLiquidAPI={reset:hardReset,refresh:watchImage,isFlipped:isFlipped}}catch(_){}
+})();
+</script>
+
 
 <script>
 (function(){
