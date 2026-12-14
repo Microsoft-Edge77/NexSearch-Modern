@@ -516,7 +516,7 @@
         .x-btn{background:none;border:0;cursor:pointer;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
         .hist-i{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:.9rem}
         .hist-i a{cursor:pointer;color:#fff;overflow-wrap:break-word}
-        body.edit .tile{outline:1px dashed #fff}
+        body.edit #home-view .tiles-grid:not(#news-grid) > .tile{outline:1px dashed #fff}
         .tctl{display:none;position:absolute;top:0;right:0;z-index:5;background:rgba(0,0,0,.75)}
         body.edit .tctl{display:flex}
         .tctl b{padding:4px 9px;cursor:pointer;font-weight:400}
@@ -1861,51 +1861,45 @@ html body.edit #nx-edit-bar{
 }
 #nx-edit-done:hover{filter:brightness(1.12)}
 
-/* --- Flèche resize mobile --- */
+/* --- Mobile : mode modification par appui long (flèche de redimensionnement en haut à droite) --- */
 @media (max-width:700px),(pointer:coarse){
-  #home-view .tiles-grid .tile .tctl{
-    display:flex !important;
-    background:transparent;
-    top:auto; right:auto; bottom:4px; left:4px;
-    gap:0;
-  }
+  #settings-panel .nx-pc-only{display:none !important}
+  #home-view .tile,#home-view .tile *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #home-view a.tile{-webkit-user-drag:none}
+  #home-view .tiles-grid .tile .tctl{display:none !important}
   #home-view .tiles-grid .tile .tctl b[data-a="l"],
-  #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:none}
-  #home-view .tiles-grid .tile .tctl b[data-a="s"]{
+  #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:none !important}
+  #home-view .tiles-grid .tile.nx-editing .tctl{
+    display:flex !important;
+    top:0; right:0; bottom:auto; left:auto;
+    background:transparent; z-index:9;
+  }
+  #home-view .tiles-grid .tile.nx-editing .tctl b[data-a="s"]{
     display:flex; align-items:center; justify-content:center;
-    width:34px; height:34px; padding:0;
-    background:rgba(0,0,0,.55);
-    border:1px solid rgba(255,255,255,.25);
+    width:38px; height:38px; padding:0;
+    background:rgba(0,0,0,.6);
+    border:1px solid rgba(255,255,255,.3);
     font-size:0; color:transparent;
     border-radius:var(--r,0);
   }
-  #home-view .tiles-grid .tile .tctl b[data-a="s"]::before{
+  #home-view .tiles-grid .tile.nx-editing .tctl b[data-a="s"]::before{
     content:"";
-    width:16px; height:16px;
+    width:18px; height:18px;
     background:#fff;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
   }
-  body.edit #home-view .tiles-grid .tile .tctl b[data-a="l"],
-  body.edit #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:flex}
-  body.edit #home-view .tiles-grid .tile .tctl{
-    background:rgba(0,0,0,.75);
-    top:0; right:0; bottom:auto; left:auto;
-  }
-  body.edit #home-view .tiles-grid .tile .tctl b[data-a="s"]{
-    width:auto; height:auto; padding:4px 9px; font-size:inherit; color:#fff; border:0;
-  }
-  body.edit #home-view .tiles-grid .tile .tctl b[data-a="s"]::before{display:none}
+  #home-view .tiles-grid .tile.nx-editing{outline:2px dashed #fff;outline-offset:-3px;touch-action:none}
 }
 
 .tile.nx-dragging{
   opacity:.92;
-  transform:scale(1.04) !important;
   box-shadow:0 12px 40px rgba(0,0,0,.55);
   z-index:50;
   outline:2px solid var(--accent);
+  transition:none !important;
+  will-change:transform;
 }
-.tiles-grid.nx-drag-active .tile:not(.nx-dragging){transition:transform .18s ease}
 
 /* Accueil mobile */
 @media (max-width:700px),(pointer:coarse){
@@ -2255,7 +2249,7 @@ html body.edit #nx-edit-bar{
         <label class="set-row"><span>Image de fond Bing</span><span class="metro-switch"><input type="checkbox" id="bg-chk"><span class="metro-slider"></span></span></label>
         <label class="set-row"><span>AI Overview — NexAI</span><span class="metro-switch"><input type="checkbox" id="ai-chk"><span class="metro-slider"></span></span></label>
         <label class="set-row"><span>Animations Turnstile</span><span class="metro-switch"><input type="checkbox" id="anim-chk"><span class="metro-slider"></span></span></label>
-        <label class="set-row"><span>Déplacer / redimensionner les tuiles</span><span class="metro-switch"><input type="checkbox" id="edit-chk"><span class="metro-slider"></span></span></label>
+        <label class="set-row nx-pc-only"><span>Déplacer / redimensionner les tuiles</span><span class="metro-switch"><input type="checkbox" id="edit-chk"><span class="metro-slider"></span></span></label>
         <div><div class="set-l">Proxy CORS personnel (facultatif)</div><input id="px-in" class="metro-input" placeholder="Proxy CORS personnel" style="padding:8px"><div class="result-url" style="color:#e51400;margin:6px 0 0">DANGER : le site pourrait devenir instable si ce paramètre est modifié.</div></div>
         <label class="set-row" data-nxb="1"><span>Proposer les applications NexSearch</span><span class="metro-switch"><input type="checkbox" id="nxb-chk"><span class="metro-slider"></span></span></label>
         <details id="hist-box"><summary>Historique NexSearch</summary><div id="hist-list"></div><button class="calc-btn" id="hist-clear" style="margin-top:8px;background:#b00000">Tout supprimer</button></details>
@@ -2861,22 +2855,22 @@ const FEEDS=[['franceinfo','https://www.francetvinfo.fr/titres.rss'],['Le Monde'
 
 /* Déplacer / redimensionner les tuiles */
 const szOf=t=>SZ.find(c=>c&&t.classList.contains(c))||'';
-function saveLayout(){const L={};$$('.tiles-grid').forEach((g,gi)=>{L[gi]=[...g.children].filter(t=>t.dataset.id).map(t=>[t.dataset.id,szOf(t)])});lset('nex_layout',JSON.stringify(L))}
+function saveLayout(){const L={};$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid'){L[gi]=[];return}L[gi]=[...g.children].filter(t=>t.dataset.id).map(t=>[t.dataset.id,szOf(t)])});lset('nex_layout',JSON.stringify(L))}
 function applyLayout(){let L;try{L=JSON.parse(ls('nex_layout','null'))}catch(e){}if(!L)return;
- $$('.tiles-grid').forEach((g,gi)=>(L[gi]||[]).forEach(([id,sz])=>{const t=g.querySelector('[data-id="'+id+'"]');if(!t)return;g.appendChild(t);SZ.forEach(c=>c&&t.classList.remove(c));if(sz)t.classList.add(sz)}))}
+ $$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid')return;(L[gi]||[]).forEach(([id,sz])=>{const t=g.querySelector('[data-id="'+id+'"]');if(!t)return;g.appendChild(t);SZ.forEach(c=>c&&t.classList.remove(c));if(sz)t.classList.add(sz)})})}
 function addCtl(t){const c=document.createElement('div');c.className='tctl';c.innerHTML='<b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b>';
  const applyAction=e=>{const control=e.target.closest('[data-a]');if(!control)return false;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   const a=control.dataset.a;
   if(a==='l'&&t.previousElementSibling)t.parentNode.insertBefore(t,t.previousElementSibling);
   if(a==='r'&&t.nextElementSibling)t.parentNode.insertBefore(t.nextElementSibling,t);
-  if(a==='s'){const n=SZ[(SZ.indexOf(szOf(t))+1)%SZ.length];SZ.forEach(x=>x&&t.classList.remove(x));if(n)t.classList.add(n)}
+  if(a==='s'){const cyc=window.matchMedia('(max-width:700px), (pointer:coarse)').matches?['','wide','large']:SZ;const n=cyc[(cyc.indexOf(szOf(t))+1)%cyc.length];SZ.forEach(x=>x&&t.classList.remove(x));if(n)t.classList.add(n)}
   saveLayout();return true};
  c.addEventListener('pointerdown',e=>{if(e.target.closest('[data-a]'))e.stopPropagation()},true);
  c.addEventListener('click',applyAction,true);
  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(applyAction(e))e.preventDefault()}},true);
  t.appendChild(c)}
-function initLayout(){$$('.tiles-grid').forEach((g,gi)=>[...g.children].forEach((t,k)=>{if(!t.dataset.id)t.dataset.id=gi+'-'+k;addCtl(t)}));applyLayout()}
+function initLayout(){$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid')return;[...g.children].forEach((t,k)=>{if(!t.dataset.id)t.dataset.id=gi+'-'+k;if(!t.querySelector(':scope>.tctl'))addCtl(t)})});applyLayout()}
 
 function bindEvents(){
  const go=v=>triggerSearch(v);
@@ -2957,7 +2951,7 @@ async function initNews(){const g=$('#news-grid');let G=[];
  G.forEach(([n,N],k)=>{let cur=0;const t=document.createElement('div');t.className='tile live turnstyle-tile '+(k==0?'wide':'');t.dataset.id='news'+k;
   t.innerHTML=`<div class="live-tile-inner"><div class="tile-face"><div class="tile-sub">${esc(n)}</div><div class="tile-main">${esc(cutWords(N[0].t,130))}</div></div><div class="tile-face back"><div class="tile-sub">${esc(n)}</div><div class="tile-main">${esc(cutWords((N[1]||N[0]).t,130))}</div></div></div>`;
   t.onclick=()=>{if(!document.body.classList.contains('edit')&&/^https?:/.test(N[cur].l))open(N[cur].l,'_blank','noopener')};
-  g.appendChild(t);addCtl(t);rotor(t,()=>N.length,(f,i)=>{cur=i;f.querySelector('.tile-main').textContent=N[i].t},7000,11000)});
+  g.appendChild(t);rotor(t,()=>N.length,(f,i)=>{cur=i;f.querySelector('.tile-main').textContent=N[i].t},7000,11000)});
  if(!G.length)g.innerHTML='<div class="result-url">Actualités indisponibles : services gratuits injoignables. Essaie le réglage « Proxy CORS personnel ».</div>';
  applyLayout();newsFill(g)}
 /* Correction : la dernière ligne de tuiles comble automatiquement l'espace
@@ -6291,25 +6285,22 @@ async function sendMessage(){
 
 
 <script id="nx-mobile-edit-patch">
-/* ===== NexSearch mobile long-press + edit bar + search race safety (patch) ===== */
+/* ===== NexSearch : barre PC + mode modification mobile par appui long ===== */
 (function(){
   'use strict';
-  const isPhone=()=>window.matchMedia('(max-width:700px)').matches;
+  const MQ='(max-width:700px), (pointer:coarse)';
+  const mq=window.matchMedia(MQ);
+  const isMobile=()=>mq.matches;
 
+  /* ---------- PC : barre de personnalisation (comportement inchangé) ---------- */
   function syncEditBar(){
     const bar=document.getElementById('nx-edit-bar');
     const chk=document.getElementById('edit-chk');
     const on=!!(chk && chk.checked) || document.body.classList.contains('edit');
     if(!bar)return;
-    if(on && !isPhone()){
-      bar.hidden=false;
-      bar.style.display='flex';
-    }else{
-      bar.hidden=true;
-      bar.style.display='none';
-    }
+    if(on && !isMobile()){bar.hidden=false;bar.style.display='flex'}
+    else{bar.hidden=true;bar.style.display='none'}
   }
-
   function setEditMode(on){
     document.body.classList.toggle('edit', !!on);
     const chk=document.getElementById('edit-chk');
@@ -6319,7 +6310,6 @@ async function sendMessage(){
     }
     syncEditBar();
   }
-
   function bindEditBar(){
     const done=document.getElementById('nx-edit-done');
     const chk=document.getElementById('edit-chk');
@@ -6338,7 +6328,6 @@ async function sendMessage(){
         syncEditBar();
       });
     }
-    // Observe class changes on body (other code toggles edit)
     try{
       const mo=new MutationObserver(syncEditBar);
       mo.observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -6347,99 +6336,190 @@ async function sendMessage(){
     syncEditBar();
   }
 
-  /* Long-press drag for home tiles on mobile */
-  function bindLongPressDrag(){
-    const grids=[...document.querySelectorAll('#home-view .tiles-grid')];
-    grids.forEach(grid=>{
-      if(grid.dataset.nxLp==='1')return;
-      grid.dataset.nxLp='1';
-      let pressTimer=null, dragging=null, startX=0, startY=0, moved=false, origin=null;
-      const clearTimer=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}};
-      const endDrag=()=>{
-        clearTimer();
-        if(dragging){
-          dragging.classList.remove('nx-dragging');
-          grid.classList.remove('nx-drag-active');
-          try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
-          dragging=null;
-        }
-        origin=null; moved=false;
-      };
-      grid.addEventListener('pointerdown',e=>{
-        if(!window.matchMedia('(max-width:700px), (pointer:coarse)').matches)return;
-        if(e.pointerType==='mouse' && e.button!==0)return;
-        const tile=e.target.closest('.tile');
-        if(!tile || !grid.contains(tile))return;
-        if(e.target.closest('.tctl'))return;
-        if(document.body.classList.contains('edit'))return;
-        startX=e.clientX; startY=e.clientY; moved=false; origin=tile;
-        clearTimer();
-        pressTimer=setTimeout(()=>{
-          if(!origin || !origin.isConnected)return;
-          dragging=origin;
-          dragging.classList.add('nx-dragging');
-          grid.classList.add('nx-drag-active');
-          try{dragging.setPointerCapture(e.pointerId)}catch(_){}
-        },420);
-      },{passive:true});
-      grid.addEventListener('pointermove',e=>{
-        if(!origin)return;
-        const dx=e.clientX-startX, dy=e.clientY-startY;
-        if(!dragging){
-          if(Math.hypot(dx,dy)>12){clearTimer(); origin=null}
-          return;
-        }
-        e.preventDefault();
-        moved=true;
-        const el=document.elementFromPoint(e.clientX,e.clientY);
-        const over=el && el.closest && el.closest('.tile');
-        if(over && over!==dragging && over.parentNode===grid){
-          const rect=over.getBoundingClientRect();
-          const before=(e.clientY<rect.top+rect.height/2)||(e.clientX<rect.left+rect.width/2);
-          if(before) grid.insertBefore(dragging, over);
-          else grid.insertBefore(dragging, over.nextSibling);
-        }
-      },{passive:false});
-      ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
-        grid.addEventListener(ev,()=>{endDrag()},{passive:true});
-      });
-      grid.addEventListener('click',e=>{
-        if(moved){e.preventDefault();e.stopPropagation();moved=false}
-      },true);
-    });
+  /* ---------- Mobile : appui long = modification, glisser-déposer, flèche de redimensionnement ---------- */
+  const HOLD=450, TOL=10;
+  const CYCLE=['','wide','large'];
+  let editing=null;      // tuile en mode modification
+  let press=null;        // geste en cours
+  let swallowClick=false;// le prochain clic appartient à un appui long / glisser : ne rien ouvrir
+  let raf=0;
+
+  /* Seules les tuiles des grilles de l'accueil (hors flux d'actualité) sont modifiables. */
+  function movable(el){
+    const t=el&&el.closest?el.closest('.tile'):null;
+    if(!t||!t.parentElement)return null;
+    return t.parentElement.matches('#home-view .tiles-grid:not(#news-grid)')?t:null;
+  }
+  function vibrate(){try{if(navigator.vibrate)navigator.vibrate(18)}catch(_){}}
+
+  function enterEdit(t){
+    if(editing&&editing!==t)exitEdit();
+    if(!t.querySelector(':scope>.tctl')){
+      if(!t.dataset.id)t.dataset.id=(t.id||'t')+'-'+[...t.parentElement.children].indexOf(t);
+      try{if(typeof addCtl==='function')addCtl(t)}catch(_){}
+    }
+    editing=t;
+    t.classList.add('nx-editing');
+    vibrate();
+  }
+  function exitEdit(){
+    if(!editing)return;
+    editing.classList.remove('nx-editing','nx-dragging');
+    editing.style.transform='';
+    if(editing.parentElement)editing.parentElement.classList.remove('nx-drag-active');
+    editing=null;
+    try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
   }
 
-  function bindMobileResizeAlways(){
-    document.addEventListener('click',e=>{
-      if(!window.matchMedia('(max-width:700px), (pointer:coarse)').matches)return;
-      if(document.body.classList.contains('edit'))return;
-      const btn=e.target.closest && e.target.closest('.tctl b[data-a="s"]');
-      if(!btn)return;
-      const tile=btn.closest('.tile');
-      if(!tile)return;
-      e.preventDefault(); e.stopPropagation();
-      try{
-        const n=SZ[(SZ.indexOf(szOf(tile))+1)%SZ.length];
-        SZ.forEach(x=>x&&tile.classList.remove(x));
-        if(n)tile.classList.add(n);
-        if(typeof saveLayout==='function')saveLayout();
-      }catch(_){}
-    },true);
+  function scrollerOf(el){
+    for(let p=el.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
+      const o=getComputedStyle(p).overflowY;
+      if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1)return p;
+    }
+    return null;
+  }
+  function stopAuto(){if(raf){cancelAnimationFrame(raf);raf=0}}
+  function autoScroll(){
+    raf=0;
+    if(!press||!press.dragging)return;
+    const EDGE=90, y=press.ly, vh=window.innerHeight;
+    let v=0;
+    if(y<EDGE)v=-Math.ceil((EDGE-Math.max(y,0))/EDGE*16);
+    else if(y>vh-EDGE)v=Math.ceil((EDGE-Math.max(vh-y,0))/EDGE*16);
+    if(v){
+      const sc=scrollerOf(press.tile);
+      if(sc)sc.scrollTop+=v;else window.scrollBy(0,v);
+      moveDrag();
+    }
+    raf=requestAnimationFrame(autoScroll);
+  }
+
+  function beginDrag(x,y){
+    const t=press.tile,r=t.getBoundingClientRect();
+    press.dragging=true;press.gx=x-r.left;press.gy=y-r.top;
+    t.classList.add('nx-dragging');
+    t.parentElement.classList.add('nx-drag-active');
+    if(!raf)raf=requestAnimationFrame(autoScroll);
+  }
+  function moveDrag(){
+    const t=press.tile,g=t.parentElement,x=press.lx,y=press.ly;
+    if(!g)return;
+    let over=null;
+    for(const s of g.children){
+      if(s===t||!s.classList||!s.classList.contains('tile'))continue;
+      const r=s.getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){over=s;break}
+    }
+    if(over){
+      const kids=[...g.children];
+      if(kids.indexOf(t)<kids.indexOf(over))g.insertBefore(t,over.nextSibling);
+      else g.insertBefore(t,over);
+    }
+    t.style.transform='none';
+    const r=t.getBoundingClientRect();
+    t.style.transform='translate('+(x-press.gx-r.left)+'px,'+(y-press.gy-r.top)+'px) scale(1.04)';
+  }
+
+  function onDown(e){
+    if(!isMobile())return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    swallowClick=false;
+    if(press){clearTimeout(press.timer);press=null;stopAuto()}
+    if(e.target.closest&&e.target.closest('.tctl'))return;
+    const tile=movable(e.target);
+    if(!tile)return;
+    press={tile:tile,id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,
+      active:editing===tile,dragging:false,timer:0,gx:0,gy:0};
+    if(!press.active){
+      press.timer=setTimeout(function(){
+        if(!press||!press.tile.isConnected)return;
+        press.active=true;
+        swallowClick=true;
+        enterEdit(press.tile);
+      },HOLD);
+    }
+  }
+  function onMove(e){
+    if(!press||e.pointerId!==press.id)return;
+    press.lx=e.clientX;press.ly=e.clientY;
+    const d=Math.hypot(e.clientX-press.x,e.clientY-press.y);
+    if(!press.active){
+      if(d>TOL){clearTimeout(press.timer);press=null}   /* le doigt a bougé : simple défilement */
+      return;
+    }
+    if(!press.dragging){
+      if(d<=TOL)return;
+      beginDrag(e.clientX,e.clientY);
+    }
+    e.preventDefault();
+    moveDrag();
+  }
+  function onUp(e){
+    if(!press||e.pointerId!==press.id)return;
+    clearTimeout(press.timer);
+    const p=press;press=null;stopAuto();
+    if(p.dragging){
+      const t=p.tile;
+      t.classList.remove('nx-dragging');t.style.transform='';
+      if(t.parentElement)t.parentElement.classList.remove('nx-drag-active');
+      swallowClick=true;
+      try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
+    }
+  }
+  /* Empêche le défilement de la page pendant un glisser-déposer. */
+  function onTouchMove(e){
+    if(press&&press.active&&e.cancelable)e.preventDefault();
+  }
+  /* Clic : distingue appui court (ouvre), fin d'appui long/glisser (rien) et clic en mode modification (quitte sans ouvrir). */
+  function onClick(e){
+    if(!isMobile())return;
+    if(e.target.closest&&e.target.closest('.tctl'))return;   /* flèche : gérée par addCtl */
+    if(swallowClick){
+      swallowClick=false;
+      e.preventDefault();e.stopImmediatePropagation();
+      return;
+    }
+    if(editing){
+      const onTile=e.target.closest&&e.target.closest('.tile');
+      exitEdit();
+      if(onTile){e.preventDefault();e.stopImmediatePropagation()}
+    }
+  }
+  /* Pas de menu « Copier le lien » ni de glisser natif sur les tuiles de l'accueil. */
+  function onCtx(e){
+    if(isMobile()&&e.target.closest&&e.target.closest('#home-view .tile'))e.preventDefault();
+  }
+  function onDragStart(e){
+    if(isMobile()&&e.target.closest&&e.target.closest('#home-view .tile'))e.preventDefault();
+  }
+  function onMq(){
+    if(isMobile()){
+      if(document.body.classList.contains('edit'))setEditMode(false);
+    }else{
+      if(press){clearTimeout(press.timer);press=null;stopAuto()}
+      exitEdit();
+    }
+    syncEditBar();
   }
 
   function boot(){
     bindEditBar();
-    bindLongPressDrag();
-    bindMobileResizeAlways();
+    document.addEventListener('pointerdown',onDown,true);
+    document.addEventListener('pointermove',onMove,{capture:true,passive:false});
+    document.addEventListener('pointerup',onUp,true);
+    document.addEventListener('pointercancel',onUp,true);
+    document.addEventListener('touchmove',onTouchMove,{capture:true,passive:false});
+    window.addEventListener('click',onClick,true);
+    document.addEventListener('contextmenu',onCtx,true);
+    document.addEventListener('dragstart',onDragStart,true);
+    if(mq.addEventListener)mq.addEventListener('change',onMq);else if(mq.addListener)mq.addListener(onMq);
+    onMq();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
-  const mo=new MutationObserver(()=>{bindLongPressDrag()});
-  const startObs=()=>{const h=document.getElementById('home-view');if(h)mo.observe(h,{childList:true,subtree:true})};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startObs,{once:true});else startObs();
 })();
-
 </script>
+
 <script id="nex-preloader-controller">
 /* Préloader de premier chargement : n'intervient jamais dans la navigation interne. */
 (function(){
