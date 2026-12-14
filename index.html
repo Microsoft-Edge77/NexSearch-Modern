@@ -1865,6 +1865,62 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
    ================================================================== */
 
 /* --- Barre flottante « Terminé » (desktop + tablette, pas téléphone) --- */
+
+        /* ==================================================================
+           GROUPES PERSONNALISÉS (page d'accueil)
+           ================================================================== */
+        #nx-groups-root{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+        .nx-group{margin-bottom:8px}
+        .nx-group-head{display:flex;align-items:center;gap:10px;padding:6px 0 10px;cursor:pointer;user-select:none}
+        .nx-group-chev{width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;opacity:.85;transition:transform .22s ease}
+        .nx-group.collapsed .nx-group-chev{transform:rotate(-90deg)}
+        .nx-group-title{font-family:var(--font-light);font-size:2rem;text-transform:lowercase;color:#fff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+        .nx-group-actions{display:none;gap:4px;flex:none;align-items:center}
+        body.edit .nx-group-actions{display:flex}
+        .nx-group-actions button{background:rgba(255,255,255,.12);color:#fff;border:0;padding:8px 10px;cursor:pointer;font-size:.85rem}
+        .nx-group-actions button:hover{background:var(--accent)}
+        .nx-group.collapsed .nx-group-grid{display:none!important}
+        .nx-group-grid{min-height:0}
+        .nx-group-grid:empty{min-height:48px}
+        body.edit .nx-group-grid:empty{outline:1px dashed rgba(255,255,255,.25);outline-offset:2px}
+        body.edit .nx-group-grid:empty::after{content:"Aucun raccourci — utilisez « Ajouter »";display:block;padding:14px;color:#aaa;font-size:.9rem}
+        #nx-add-group-btn{display:none;width:100%;max-width:420px;margin:8px auto 28px;padding:16px 18px;background:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.35);color:#fff;font-family:var(--font-light);font-size:1.25rem;cursor:pointer;text-align:center}
+        body.edit #nx-add-group-btn{display:block}
+        #nx-add-group-btn:hover{background:var(--accent);border-color:var(--accent)}
+        .nx-group-tile.custom{background:rgba(255,255,255,.12)}
+        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:4px}
+        .nx-group-tile .tile-main{font-size:1rem}
+        #nx-group-modal,#nx-group-picker{display:none;position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.82);backdrop-filter:blur(var(--blur,10px));-webkit-backdrop-filter:blur(var(--blur,10px));padding:40px 6%;overflow-y:auto}
+        #nx-group-modal.open,#nx-group-picker.open{display:block;animation:turnstyleIn .4s cubic-bezier(.1,.9,.2,1) both}
+        .nx-gm-card{max-width:520px;margin:0 auto;background:rgba(22,24,28,.92);border:1px solid rgba(255,255,255,.14);padding:22px;box-shadow:0 16px 50px #0008}
+        .nx-gm-card h3{font-family:var(--font-light);font-size:1.7rem;margin-bottom:6px}
+        .nx-gm-card p{color:#aaa;font-size:.9rem;margin-bottom:16px}
+        .nx-gm-card label{display:block;font-size:.85rem;color:#ccc;margin:10px 0 4px}
+        .nx-gm-card input[type=text],.nx-gm-card input[type=url]{width:100%;padding:12px 14px;background:rgba(255,255,255,.12);border:2px solid transparent;color:#fff;font-size:1rem;outline:none}
+        .nx-gm-card input:focus{border-color:var(--accent);background:rgba(0,0,0,.75)}
+        .nx-gm-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+        .nx-gm-actions button{padding:12px 16px;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.14);font-size:.95rem}
+        .nx-gm-actions button.primary{background:var(--accent)}
+        .nx-gm-actions button:hover{filter:brightness(1.1)}
+        .nx-gp-tabs{display:flex;gap:12px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:14px}
+        .nx-gp-tab{font-family:var(--font-light);font-size:1.2rem;color:#777;padding-bottom:8px;cursor:pointer;text-transform:lowercase}
+        .nx-gp-tab.active{color:#fff}
+        .nx-gp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:48vh;overflow-y:auto;margin-bottom:12px}
+        .nx-gp-item{background:rgba(255,255,255,.08);padding:12px;cursor:pointer;min-height:72px;display:flex;flex-direction:column;justify-content:space-between;border:2px solid transparent}
+        .nx-gp-item:hover{background:rgba(255,255,255,.14)}
+        .nx-gp-item.selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 35%,#000)}
+        .nx-gp-item small{font-size:.72rem;text-transform:uppercase;letter-spacing:.4px;opacity:.75}
+        .nx-gp-item span{font-size:.95rem}
+        .nx-gp-custom{display:none}
+        .nx-gp-custom.show{display:block}
+        .nx-gp-err{color:#ff8a8a;font-size:.85rem;min-height:1.2em;margin-top:6px}
+        body.edit .nx-group .tile{outline:1px dashed rgba(255,255,255,.35)}
+        @media (max-width:600px){
+          .nx-group-title{font-size:1.5rem}
+          .nx-gm-card{padding:16px}
+          .nx-gp-list{grid-template-columns:1fr 1fr}
+        }
+
 #nx-edit-bar{
   display:none !important;
   position:fixed !important;
@@ -2338,6 +2394,9 @@ html body.edit #nx-edit-bar{
                 </a>
             </div>
         </section>
+
+        <div id="nx-groups-root" aria-live="polite"></div>
+        <button type="button" id="nx-add-group-btn">Ajouter un groupe</button>
     </main>
 
     <!-- PAGE DES RÉSULTATS -->
@@ -2990,9 +3049,9 @@ const FEEDS=[['franceinfo','https://www.francetvinfo.fr/titres.rss'],['Le Monde'
 
 /* Déplacer / redimensionner les tuiles */
 const szOf=t=>SZ.find(c=>c&&t.classList.contains(c))||'';
-function saveLayout(){const L={};$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid'){L[gi]=[];return}L[gi]=[...g.children].filter(t=>t.dataset.id).map(t=>[t.dataset.id,szOf(t)])});lset('nex_layout',JSON.stringify(L))}
+function saveLayout(){const L={};$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid'||g.classList.contains('nx-group-grid')){L[gi]=[];return}L[gi]=[...g.children].filter(t=>t.dataset.id).map(t=>[t.dataset.id,szOf(t)])});lset('nex_layout',JSON.stringify(L))}
 function applyLayout(){let L;try{L=JSON.parse(ls('nex_layout','null'))}catch(e){}if(!L)return;
- $$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid')return;(L[gi]||[]).forEach(([id,sz])=>{const t=g.querySelector('[data-id="'+id+'"]');if(!t)return;g.appendChild(t);SZ.forEach(c=>c&&t.classList.remove(c));if(sz)t.classList.add(sz)})})}
+ $$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid'||g.classList.contains('nx-group-grid'))return;(L[gi]||[]).forEach(([id,sz])=>{const t=g.querySelector('[data-id="'+id+'"]');if(!t)return;g.appendChild(t);SZ.forEach(c=>c&&t.classList.remove(c));if(sz)t.classList.add(sz)})})}
 function addCtl(t){const c=document.createElement('div');c.className='tctl';c.innerHTML='<b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b>';
  const applyAction=e=>{const control=e.target.closest('[data-a]');if(!control)return false;
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
@@ -3005,7 +3064,7 @@ function addCtl(t){const c=document.createElement('div');c.className='tctl';c.in
  c.addEventListener('click',applyAction,true);
  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){if(applyAction(e))e.preventDefault()}},true);
  t.appendChild(c)}
-function initLayout(){$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid')return;[...g.children].forEach((t,k)=>{if(!t.dataset.id)t.dataset.id=gi+'-'+k;if(!t.querySelector(':scope>.tctl'))addCtl(t)})});applyLayout()}
+function initLayout(){$$('#home-view .tiles-grid').forEach((g,gi)=>{if(g.id==='news-grid'||g.classList.contains('nx-group-grid'))return;[...g.children].forEach((t,k)=>{if(!t.dataset.id)t.dataset.id=gi+'-'+k;if(!t.querySelector(':scope>.tctl'))addCtl(t)})});applyLayout()}
 
 function bindEvents(){
  const go=v=>triggerSearch(v);
@@ -6903,6 +6962,348 @@ async function sendMessage(){
 </script>
 
 
+
+<script id="nx-custom-groups">
+/* Groupes personnalisés — page d'accueil NexSearch (intégration mode édition) */
+(function(){
+  'use strict';
+  const KEY='nex_groups_v1';
+  const PRESETS=[
+    {id:'weather',label:'Météo',sub:'Localisation',kind:'loc'},
+    {id:'bing',label:'Image du jour',sub:'Bing',kind:'bing'},
+    {id:'gallery',label:'Paysages',sub:'Galerie',kind:'search',q:'paysages',tab:'images'},
+    {id:'photos',label:'Photos HD',sub:'Sélection',kind:'search',q:'photos HD',tab:'images'},
+    {id:'calc',label:'Calculatrice',sub:'Outil',kind:'tool',tool:'calc'},
+    {id:'trad',label:'Traducteur',sub:'Outil',kind:'tool',tool:'trad'},
+    {id:'timer',label:'Minuteur',sub:'Outil',kind:'tool',tool:'timer'},
+    {id:'maps',label:'Cartes & Itinéraires',sub:'Navigation',kind:'search',q:'Paris',tab:'cartes'},
+    {id:'nexai',label:'NexAI',sub:'IA avancée',kind:'ai'},
+    {id:'gd',label:'Géométry Dash',sub:'Jeu',kind:'gd'},
+    {id:'nexwork',label:'NexWork',sub:'Productivité',kind:'url',url:'https://Microsoft-Edge77.github.io/NexWork/'},
+    {id:'nexwrite',label:'NexWrite',sub:'Productivité',kind:'url',url:'https://microsoft-edge77.github.io/NexWork/#app=write'},
+    {id:'nexgrid',label:'NexGrid',sub:'Productivité',kind:'url',url:'https://microsoft-edge77.github.io/NexWork/#app=grid'},
+    {id:'nexpresent',label:'NexPresent',sub:'Productivité',kind:'url',url:'https://microsoft-edge77.github.io/NexWork/#app=present'},
+    {id:'nexnote',label:'NexNote',sub:'Productivité',kind:'url',url:'https://microsoft-edge77.github.io/NexWork/#app=note'},
+    {id:'tab-web',label:'Recherche web',sub:'Onglet',kind:'search',q:'',tab:'web',prompt:1},
+    {id:'tab-images',label:'Images',sub:'Onglet',kind:'search',q:'',tab:'images',prompt:1},
+    {id:'tab-videos',label:'Vidéos',sub:'Onglet',kind:'search',q:'',tab:'vidéos',prompt:1},
+    {id:'tab-news',label:'Actualités',sub:'Onglet',kind:'search',q:'',tab:'actualités',prompt:1},
+    {id:'tab-shop',label:'Shopping',sub:'Onglet',kind:'search',q:'',tab:'shopping',prompt:1}
+  ];
+  const SZ=['','wide','large','xwide'];
+  let state={groups:[]};
+  let activeGroupId=null;
+  let selectedPresets=new Set();
+  let renameMode=false;
+
+  function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+  function load(){
+    try{
+      const raw=localStorage.getItem(KEY);
+      if(!raw){state={groups:[]};return}
+      const d=JSON.parse(raw);
+      state={groups:Array.isArray(d.groups)?d.groups:[]};
+    }catch(_){state={groups:[]}}
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify({v:1,groups:state.groups}))}catch(_){}
+  }
+  function $(s,r){return (r||document).querySelector(s)}
+  function $$(s,r){return [...(r||document).querySelectorAll(s)]}
+  function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+  function safeUrl(u){
+    try{
+      const x=String(u||'').trim();
+      if(!x)return '';
+      const withProto=/^[a-z][a-z0-9+.-]*:/i.test(x)?x:'https://'+x;
+      const url=new URL(withProto);
+      if(url.protocol!=='http:'&&url.protocol!=='https:')return '';
+      return url.href;
+    }catch(_){return ''}
+  }
+  function faviconFor(url){
+    try{const h=new URL(url).hostname;return 'https://icons.duckduckgo.com/ip3/'+h+'.ico'}catch(_){return ''}
+  }
+
+  function openModal(){
+    renameMode=false;activeGroupId=null;
+    $('#nx-gm-title').textContent='Nouveau groupe';
+    $('#nx-gm-ok').textContent='Créer';
+    $('#nx-gm-name').value='';
+    $('#nx-gm-err').textContent='';
+    $('#nx-group-modal').classList.add('open');
+    setTimeout(()=>$('#nx-gm-name').focus(),50);
+  }
+  function openRename(id){
+    const g=state.groups.find(x=>x.id===id);if(!g)return;
+    renameMode=true;activeGroupId=id;
+    $('#nx-gm-title').textContent='Renommer le groupe';
+    $('#nx-gm-ok').textContent='Enregistrer';
+    $('#nx-gm-name').value=g.name||'';
+    $('#nx-gm-err').textContent='';
+    $('#nx-group-modal').classList.add('open');
+    setTimeout(()=>{$('#nx-gm-name').focus();$('#nx-gm-name').select()},50);
+  }
+  function closeModal(){$('#nx-group-modal').classList.remove('open')}
+  function closePicker(){$('#nx-group-picker').classList.remove('open');selectedPresets.clear()}
+
+  function createGroup(){
+    const name=($('#nx-gm-name').value||'').trim();
+    if(!name){$('#nx-gm-err').textContent='Indiquez un nom de groupe.';return}
+    if(name.length>48){$('#nx-gm-err').textContent='Nom trop long (48 caractères max).';return}
+    if(renameMode&&activeGroupId){
+      const g=state.groups.find(x=>x.id===activeGroupId);
+      if(g){g.name=name;save();render();closeModal();return}
+    }
+    state.groups.push({id:uid(),name:name,collapsed:false,tiles:[]});
+    save();render();closeModal();
+  }
+
+  function deleteGroup(id){
+    if(!confirm('Supprimer ce groupe et ses raccourcis ?'))return;
+    state.groups=state.groups.filter(g=>g.id!==id);
+    save();render();
+  }
+
+  function toggleCollapse(id){
+    const g=state.groups.find(x=>x.id===id);if(!g)return;
+    g.collapsed=!g.collapsed;save();render();
+  }
+
+  function openPicker(id){
+    activeGroupId=id;selectedPresets.clear();
+    $$('.nx-gp-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='preset'));
+    $('#nx-gp-preset').style.display='block';
+    $('#nx-gp-custom').classList.remove('show');
+    $('#nx-gp-cname').value='';$('#nx-gp-curl').value='';$('#nx-gp-cico').value='';
+    $('#nx-gp-err').textContent='';
+    const list=$('#nx-gp-list');
+    list.innerHTML=PRESETS.map(p=>'<div class="nx-gp-item" data-id="'+esc(p.id)+'" role="button" tabindex="0"><small>'+esc(p.sub)+'</small><span>'+esc(p.label)+'</span></div>').join('');
+    $$('.nx-gp-item',list).forEach(el=>{
+      el.onclick=()=>{
+        const pid=el.dataset.id;
+        if(selectedPresets.has(pid)){selectedPresets.delete(pid);el.classList.remove('selected')}
+        else{selectedPresets.add(pid);el.classList.add('selected')}
+      };
+    });
+    $('#nx-group-picker').classList.add('open');
+  }
+
+  function addFromPicker(){
+    const g=state.groups.find(x=>x.id===activeGroupId);if(!g)return;
+    const tab=$$('.nx-gp-tab').find(t=>t.classList.contains('active'));
+    const mode=tab?tab.dataset.tab:'preset';
+    if(mode==='custom'){
+      const name=($('#nx-gp-cname').value||'').trim();
+      const url=safeUrl($('#nx-gp-curl').value);
+      let icon=($('#nx-gp-cico').value||'').trim();
+      if(icon){icon=safeUrl(icon);if(!icon){$('#nx-gp-err').textContent='URL d’icône invalide (http/https uniquement).';return}}
+      if(!name){$('#nx-gp-err').textContent='Indiquez un nom.';return}
+      if(!url){$('#nx-gp-err').textContent='URL invalide. Utilisez http:// ou https://.';return}
+      g.tiles.push({id:uid(),type:'custom',name:name,url:url,icon:icon||faviconFor(url),size:''});
+      save();render();closePicker();return;
+    }
+    if(!selectedPresets.size){$('#nx-gp-err').textContent='Sélectionnez au moins un raccourci NexSearch.';return}
+    selectedPresets.forEach(pid=>{
+      const p=PRESETS.find(x=>x.id===pid);if(!p)return;
+      g.tiles.push({id:uid(),type:'preset',preset:p.id,size:''});
+    });
+    save();render();closePicker();
+  }
+
+  function removeTile(gid,tid){
+    const g=state.groups.find(x=>x.id===gid);if(!g)return;
+    g.tiles=g.tiles.filter(t=>t.id!==tid);save();render();
+  }
+
+  function cycleSize(gid,tid){
+    const g=state.groups.find(x=>x.id===gid);if(!g)return;
+    const t=g.tiles.find(x=>x.id===tid);if(!t)return;
+    const mobile=window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
+    const cyc=mobile?['','wide','large']:SZ;
+    const n=cyc[(cyc.indexOf(t.size||'')+1)%cyc.length];
+    t.size=n;save();render();
+  }
+
+  function moveTile(gid,tid,dir){
+    const g=state.groups.find(x=>x.id===gid);if(!g)return;
+    const i=g.tiles.findIndex(x=>x.id===tid);if(i<0)return;
+    const j=i+dir;if(j<0||j>=g.tiles.length)return;
+    const [item]=g.tiles.splice(i,1);g.tiles.splice(j,0,item);save();render();
+  }
+
+  function moveGroup(id,dir){
+    const i=state.groups.findIndex(x=>x.id===id);if(i<0)return;
+    const j=i+dir;if(j<0||j>=state.groups.length)return;
+    const [item]=state.groups.splice(i,1);state.groups.splice(j,0,item);save();render();
+  }
+
+  function activateTile(tile){
+    if(document.body.classList.contains('edit'))return;
+    if(tile.type==='custom'){
+      if(tile.url)window.open(tile.url,'_blank','noopener');
+      return;
+    }
+    const p=PRESETS.find(x=>x.id===tile.preset);if(!p)return;
+    if(p.kind==='loc'){if(typeof openLoc==='function')openLoc();return}
+    if(p.kind==='bing'){
+      const bt=document.getElementById('bing-tile');
+      if(bt&&!document.body.classList.contains('edit'))bt.click();
+      return;
+    }
+    if(p.kind==='tool'){if(typeof openTool==='function')openTool(p.tool);return}
+    if(p.kind==='ai'){if(typeof openNexAI==='function')openNexAI();return}
+    if(p.kind==='gd'){
+      const gd=document.getElementById('nex-gd-tile');
+      if(gd)gd.click();
+      return;
+    }
+    if(p.kind==='url'){window.open(p.url,'_blank','noopener');return}
+    if(p.kind==='search'){
+      let q=p.q||'';
+      if(p.prompt){
+        const hi=document.getElementById('header-input');
+        const home=document.getElementById('home-input');
+        q=(hi&&hi.value.trim())||(home&&home.value.trim())||'';
+        if(!q){q=window.prompt('Que recherchez-vous ?')||'';if(!q)return}
+      }
+      if(typeof triggerSearch==='function')triggerSearch(q||'actualités',p.tab||'web');
+    }
+  }
+
+  function tileHtml(g,t){
+    let sub='Raccourci',main='…',extra='',cls='tile turnstyle-tile nx-group-tile';
+    if(t.size)cls+=' '+t.size;
+    if(t.type==='custom'){
+      cls+=' custom';
+      sub='Lien';main=t.name||'Site';
+      if(t.icon)extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+    }else{
+      const p=PRESETS.find(x=>x.id===t.preset);
+      if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
+      else{main=t.preset||'Raccourci'}
+    }
+    const ctl='<div class="tctl"><b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b><b data-a="x" role="button" tabindex="0" aria-label="Retirer">×</b></div>';
+    return '<div class="'+cls+'" data-gid="'+esc(g.id)+'" data-tid="'+esc(t.id)+'" role="button" tabindex="0">'
+      +ctl+extra+'<div class="tile-sub">'+esc(sub)+'</div><div class="tile-main">'+esc(main)+'</div></div>';
+  }
+
+  function render(){
+    const root=$('#nx-groups-root');if(!root)return;
+    if(!state.groups.length){root.innerHTML='';return}
+    root.innerHTML=state.groups.map(g=>{
+      const chev='<span class="nx-group-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></span>';
+      const actions='<div class="nx-group-actions">'
+        +'<button type="button" data-act="add" title="Ajouter des raccourcis">Ajouter</button>'
+        +'<button type="button" data-act="ren" title="Renommer">Renommer</button>'
+        +'<button type="button" data-act="up" title="Monter le groupe">↑</button>'
+        +'<button type="button" data-act="dn" title="Descendre le groupe">↓</button>'
+        +'<button type="button" data-act="del" title="Supprimer le groupe">Supprimer</button>'
+        +'</div>';
+      return '<section class="metro-section nx-group'+(g.collapsed?' collapsed':'')+'" data-gid="'+esc(g.id)+'">'
+        +'<div class="nx-group-head" data-act="toggle">'
+        +chev+'<h2 class="nx-group-title section-header">'+esc(g.name)+'</h2>'+actions
+        +'</div>'
+        +'<div class="tiles-grid nx-group-grid">'+(g.tiles||[]).map(t=>tileHtml(g,t)).join('')+'</div>'
+        +'</section>';
+    }).join('');
+
+    // group head actions
+    $$('.nx-group',root).forEach(sec=>{
+      const gid=sec.dataset.gid;
+      const head=$('.nx-group-head',sec);
+      head.addEventListener('click',e=>{
+        const btn=e.target.closest('[data-act]');
+        if(btn&&btn.closest('.nx-group-actions')){
+          e.stopPropagation();
+          const a=btn.getAttribute('data-act');
+          if(a==='add')openPicker(gid);
+          else if(a==='ren')openRename(gid);
+          else if(a==='del')deleteGroup(gid);
+          else if(a==='up')moveGroup(gid,-1);
+          else if(a==='dn')moveGroup(gid,1);
+          return;
+        }
+        // toggle only when not clicking actions
+        if(!document.body.classList.contains('edit')||!e.target.closest('.nx-group-actions')){
+          toggleCollapse(gid);
+        }
+      });
+    });
+
+    // tiles
+    $$('.nx-group-tile',root).forEach(el=>{
+      const gid=el.dataset.gid,tid=el.dataset.tid;
+      el.addEventListener('click',e=>{
+        const b=e.target.closest('.tctl b');
+        if(b){
+          e.preventDefault();e.stopPropagation();
+          const a=b.getAttribute('data-a');
+          if(a==='l')moveTile(gid,tid,-1);
+          else if(a==='r')moveTile(gid,tid,1);
+          else if(a==='s')cycleSize(gid,tid);
+          else if(a==='x')removeTile(gid,tid);
+          return;
+        }
+        if(document.body.classList.contains('edit'))return;
+        const g=state.groups.find(x=>x.id===gid);
+        const t=g&&g.tiles.find(x=>x.id===tid);
+        if(t)activateTile(t);
+      });
+      el.addEventListener('keydown',e=>{
+        if(e.key==='Enter'||e.key===' '){
+          e.preventDefault();
+          if(document.body.classList.contains('edit'))return;
+          const g=state.groups.find(x=>x.id===gid);
+          const t=g&&g.tiles.find(x=>x.id===tid);
+          if(t)activateTile(t);
+        }
+      });
+    });
+  }
+
+  function bindUI(){
+    const addBtn=$('#nx-add-group-btn');
+    if(addBtn)addBtn.onclick=openModal;
+    const ok=$('#nx-gm-ok'),cancel=$('#nx-gm-cancel'),name=$('#nx-gm-name');
+    if(ok)ok.onclick=createGroup;
+    if(cancel)cancel.onclick=closeModal;
+    if(name)name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();createGroup()}if(e.key==='Escape')closeModal()});
+    const pok=$('#nx-gp-ok'),pcancel=$('#nx-gp-cancel');
+    if(pok)pok.onclick=addFromPicker;
+    if(pcancel)pcancel.onclick=closePicker;
+    $$('.nx-gp-tab').forEach(tab=>{
+      tab.onclick=()=>{
+        $$('.nx-gp-tab').forEach(t=>t.classList.remove('active'));
+        tab.classList.add('active');
+        const custom=tab.dataset.tab==='custom';
+        $('#nx-gp-preset').style.display=custom?'none':'block';
+        $('#nx-gp-custom').classList.toggle('show',custom);
+        $('#nx-gp-err').textContent='';
+      };
+    });
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape')return;
+      if($('#nx-group-picker').classList.contains('open'))closePicker();
+      else if($('#nx-group-modal').classList.contains('open'))closeModal();
+    });
+    // click outside card closes
+    ['nx-group-modal','nx-group-picker'].forEach(id=>{
+      const ov=$('#'+id);if(!ov)return;
+      ov.addEventListener('click',e=>{if(e.target===ov){if(id==='nx-group-modal')closeModal();else closePicker()}});
+    });
+  }
+
+  function init(){
+    load();bindUI();render();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
+  window.NexGroups={reload:function(){load();render()},save:save,getState:function(){return state}};
+})();
+</script>
+
 <script id="nx-mobile-edit-patch">
 /* ===== NexSearch : barre PC + mode modification mobile par appui long ===== */
 (function(){
@@ -6967,6 +7368,8 @@ async function sendMessage(){
   function movable(el){
     const t=el&&el.closest?el.closest('.tile'):null;
     if(!t||!t.parentElement)return null;
+    /* Les grilles de groupes personnalisés gèrent leur propre ordre (état localStorage). */
+    if(t.parentElement.classList.contains('nx-group-grid'))return null;
     return t.parentElement.matches('#home-view .tiles-grid:not(#news-grid)')?t:null;
   }
   function vibrate(){try{if(navigator.vibrate)navigator.vibrate(18)}catch(_){}}
@@ -7223,6 +7626,47 @@ async function sendMessage(){
 })();
 </script>
 
+
+
+<div id="nx-group-modal" role="dialog" aria-modal="true" aria-labelledby="nx-gm-title">
+  <div class="nx-gm-card">
+    <h3 id="nx-gm-title">Nouveau groupe</h3>
+    <p>Donnez un nom à ce groupe de raccourcis (ex. Office, Jeux, Études).</p>
+    <label for="nx-gm-name">Nom du groupe</label>
+    <input type="text" id="nx-gm-name" maxlength="48" placeholder="Office" autocomplete="off">
+    <div class="nx-gp-err" id="nx-gm-err"></div>
+    <div class="nx-gm-actions">
+      <button type="button" class="primary" id="nx-gm-ok">Créer</button>
+      <button type="button" id="nx-gm-cancel">Annuler</button>
+    </div>
+  </div>
+</div>
+<div id="nx-group-picker" role="dialog" aria-modal="true" aria-labelledby="nx-gp-title">
+  <div class="nx-gm-card" style="max-width:640px">
+    <h3 id="nx-gp-title">Ajouter des raccourcis</h3>
+    <p>Choisissez des fonctionnalités NexSearch ou créez un lien vers un site web.</p>
+    <div class="nx-gp-tabs">
+      <div class="nx-gp-tab active" data-tab="preset">NexSearch</div>
+      <div class="nx-gp-tab" data-tab="custom">Site web</div>
+    </div>
+    <div id="nx-gp-preset">
+      <div class="nx-gp-list" id="nx-gp-list"></div>
+    </div>
+    <div id="nx-gp-custom" class="nx-gp-custom">
+      <label for="nx-gp-cname">Nom du raccourci</label>
+      <input type="text" id="nx-gp-cname" maxlength="60" placeholder="Pronote" autocomplete="off">
+      <label for="nx-gp-curl">Adresse URL</label>
+      <input type="url" id="nx-gp-curl" placeholder="https://…" autocomplete="off">
+      <label for="nx-gp-cico">Icône (URL image, facultatif)</label>
+      <input type="url" id="nx-gp-cico" placeholder="https://…/icon.png" autocomplete="off">
+    </div>
+    <div class="nx-gp-err" id="nx-gp-err"></div>
+    <div class="nx-gm-actions">
+      <button type="button" class="primary" id="nx-gp-ok">Ajouter</button>
+      <button type="button" id="nx-gp-cancel">Annuler</button>
+    </div>
+  </div>
+</div>
 
 <div id="nx-edit-bar" role="toolbar" aria-label="Personnalisation des tuiles" hidden>
   <span class="nx-edit-label">Mode personnalisation</span>
