@@ -561,8 +561,6 @@
           .widget-box{max-width:100%}.result-entry{padding:12px}.map{height:300px}
           .res-tiles{grid-template-columns:1fr 1fr}.header-search-bar{margin:0 8px}
           #settings-panel{max-width:100vw}
-          #news-grid{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(120px,auto)}
-          #news-grid>.tile,#news-grid>.tile.wide,#news-grid>.tile.xwide,#news-grid>.tile.large{grid-column:1;min-width:0;width:100%}
           #news-grid .tile-main{overflow-wrap:break-word;word-break:normal}
         }
     
@@ -1918,28 +1916,6 @@ html body.edit #nx-edit-bar{
   #home-view .tiles-grid > .tile.large,
   #home-view .tiles-grid > .tile.xwide{grid-column:span 2 !important}
   #home-view .tiles-grid > .tile.large{grid-row:span 2; min-height:250px}
-  #news-grid{
-    grid-template-columns:1fr !important;
-    gap:8px !important;
-    grid-auto-rows:auto !important;
-  }
-  #news-grid > .tile,
-  #news-grid > .tile.wide,
-  #news-grid > .tile.large,
-  #news-grid > .tile.xwide{
-    grid-column:1 !important;
-    grid-row:auto !important;
-    min-height:96px !important;
-    height:auto !important;
-  }
-  #news-grid > .tile .tile-main{
-    font-size:.95rem !important;
-    line-height:1.3;
-    display:-webkit-box;
-    -webkit-line-clamp:3;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-  }
 }
 
 /* ========== Résultats Actualités / Images / Vidéos : même technique que #news-grid accueil ========== */
@@ -2103,6 +2079,26 @@ html body.edit #nx-edit-bar{
   text-shadow:none !important;
 }
 </style>
+<style id="nx-news-pack-css">
+/* Flux d'actualité : grille compacte et asymétrique (placement calculé par newsPack) */
+#news-grid{display:grid!important;grid-auto-flow:row!important}
+#news-grid>.tile{min-height:0!important;height:auto!important;min-width:0!important;width:auto!important;padding:0}
+#news-grid>.tile .live-tile-inner{position:absolute;inset:0;width:auto;height:auto;min-height:0}
+#news-grid .tile-face{min-height:0;padding:10px 12px;overflow:hidden;box-sizing:border-box}
+#news-grid .tile-main{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;font-size:.9rem}
+#news-grid>.tile[data-nsz="s"] .tile-main{font-size:.8rem;-webkit-line-clamp:4}
+#news-grid>.tile[data-nsz="l"] .tile-main{font-size:1.25rem;-webkit-line-clamp:6}
+#news-grid .tile-sub{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Mode déplacement : animation bien visible, sans rejouer l'entrée Turnstile (cause des « flashs ») */
+@keyframes nx-wiggle{0%{transform:rotate(-1.2deg) scale(1.03)}100%{transform:rotate(1.2deg) scale(1.03)}}
+@keyframes nx-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+#home-view .tile.nx-still:not(.nx-editing){animation:none!important}
+#home-view .tile.nx-editing{animation:nx-wiggle .24s ease-in-out infinite alternate,nx-pulse 1s ease-out infinite!important;z-index:20}
+#home-view .tile.nx-editing.nx-dragging{animation:none!important}
+#home-view .tiles-grid.nx-drag-active .tile:hover{transform:none}
+@media(prefers-reduced-motion:reduce){#home-view .tile.nx-editing{animation:nx-pulse 1s ease-out infinite!important}}
+</style>
+
 
 </head>
 <body>
@@ -2953,7 +2949,32 @@ async function initNews(){const g=$('#news-grid');let G=[];
   t.onclick=()=>{if(!document.body.classList.contains('edit')&&/^https?:/.test(N[cur].l))open(N[cur].l,'_blank','noopener')};
   g.appendChild(t);rotor(t,()=>N.length,(f,i)=>{cur=i;f.querySelector('.tile-main').textContent=N[i].t},7000,11000)});
  if(!G.length)g.innerHTML='<div class="result-url">Actualités indisponibles : services gratuits injoignables. Essaie le réglage « Proxy CORS personnel ».</div>';
- applyLayout();newsFill(g)}
+ applyLayout();newsPack(g)}
+/* Flux d'actualité : placement compact et asymétrique, sans trou (grille dense calculée). */
+function newsPack(g){
+ g=g||document.getElementById('news-grid');if(!g)return;
+ const ts=[...g.children].filter(t=>t.classList&&t.classList.contains('tile'));if(!ts.length)return;
+ const w=g.clientWidth||Math.round(window.innerWidth*.92);
+ const cols=w<560?2:w<900?3:4,key=cols+'|'+ts.length;
+ if(g.dataset.packed===key)return;g.dataset.packed=key;
+ const gap=w<560?8:10,row=w<560?104:w<900?112:120;
+ const P=[[2,2],[1,1],[1,1],[1,2],[2,1],[1,1],[1,1],[2,1]];
+ const occ=[],cell=(r,c)=>occ[r]&&occ[r][c],put=(r,c,v)=>{(occ[r]=occ[r]||[])[c]=v};
+ const free=(r,c,wd,ht)=>{for(let i=r;i<r+ht;i++)for(let j=c;j<c+wd;j++)if(cell(i,j))return false;return true};
+ const pl=ts.map((t,i)=>{const wd=Math.min(P[i%P.length][0],cols),ht=P[i%P.length][1];
+  for(let r=0;;r++)for(let c=0;c+wd<=cols;c++)if(free(r,c,wd,ht)){const p={t,r,c,w:wd,h:ht};for(let a=r;a<r+ht;a++)for(let b=c;b<c+wd;b++)put(a,b,p);return p}});
+ const R=occ.length;
+ for(let ch=true,n=0;ch&&n<60;n++){ch=false;pl.forEach(p=>{
+  if(p.c+p.w<cols&&free(p.r,p.c+p.w,1,p.h)){for(let a=p.r;a<p.r+p.h;a++)put(a,p.c+p.w,p);p.w++;ch=true}
+  else if(p.r+p.h<R&&free(p.r+p.h,p.c,p.w,1)){for(let b=p.c;b<p.c+p.w;b++)put(p.r+p.h,b,p);p.h++;ch=true}})}
+ g.style.setProperty('grid-template-columns','repeat('+cols+',minmax(0,1fr))','important');
+ g.style.setProperty('grid-auto-rows',row+'px','important');
+ g.style.setProperty('gap',gap+'px','important');
+ pl.forEach(p=>{const a=p.w*p.h;p.t.dataset.nsz=a<=1?'s':a>=4?'l':'m';
+  p.t.style.setProperty('grid-column',(p.c+1)+' / span '+p.w,'important');
+  p.t.style.setProperty('grid-row',(p.r+1)+' / span '+p.h,'important')});
+ if(!g._nxRO&&window.ResizeObserver){g._nxRO=new ResizeObserver(()=>newsPack(g));g._nxRO.observe(g)}
+}
 /* Correction : la dernière ligne de tuiles comble automatiquement l'espace
    restant (la dernière tuile s'élargit sur les colonnes vides). */
 function newsFill(g){const ts=[...g.querySelectorAll('.tile')];if(!ts.length)return;
@@ -2962,7 +2983,7 @@ function newsFill(g){const ts=[...g.querySelectorAll('.tile')];if(!ts.length)ret
  const r=ts.length%cols;if(!r)return;
  const last=ts[ts.length-1];
  last.style.setProperty('grid-column',r===1?'1 / -1':'span '+(cols-r+1),'important')}
-window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsFill(g)},{passive:true});
+window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsPack(g)},{passive:true});
 document.addEventListener('DOMContentLoaded',()=>{const p=$('#px-in');
  const show=()=>{p.value=S.px===NS_PX?NS_LBL:S.px};
  if(S.px===NS_PX)lset('nex_px','');
@@ -6358,6 +6379,8 @@ async function sendMessage(){
       if(!t.dataset.id)t.dataset.id=(t.id||'t')+'-'+[...t.parentElement.children].indexOf(t);
       try{if(typeof addCtl==='function')addCtl(t)}catch(_){}
     }
+    /* Les animations d'entrée sont terminées : on les fige pour qu'un déplacement dans le DOM ne les rejoue pas (flash). */
+    document.querySelectorAll('#home-view .tile').forEach(function(x){x.classList.add('nx-still')});
     editing=t;
     t.classList.add('nx-editing');
     vibrate();
@@ -6404,16 +6427,26 @@ async function sendMessage(){
   function moveDrag(){
     const t=press.tile,g=t.parentElement,x=press.lx,y=press.ly;
     if(!g)return;
-    let over=null;
-    for(const s of g.children){
-      if(s===t||!s.classList||!s.classList.contains('tile'))continue;
-      const r=s.getBoundingClientRect();
-      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){over=s;break}
-    }
-    if(over){
-      const kids=[...g.children];
-      if(kids.indexOf(t)<kids.indexOf(over))g.insertBefore(t,over.nextSibling);
-      else g.insertBefore(t,over);
+    const now=performance.now();
+    if(now-press.swapT>180){   /* délai anti-va-et-vient entre deux échanges */
+      let over=null;
+      for(const s of g.children){
+        if(s===t||!s.classList||!s.classList.contains('tile'))continue;
+        const r=s.getBoundingClientRect(),mx=r.width*.2,my=r.height*.2;
+        if(x>=r.left+mx&&x<=r.right-mx&&y>=r.top+my&&y<=r.bottom-my){over=s;break}
+      }
+      if(over){
+        const sibs=[...g.children].filter(s=>s!==t&&s.classList&&s.classList.contains('tile'));
+        const before=new Map(sibs.map(s=>[s,s.getBoundingClientRect()]));
+        const kids=[...g.children];
+        if(kids.indexOf(t)<kids.indexOf(over))g.insertBefore(t,over.nextSibling);
+        else g.insertBefore(t,over);
+        press.swapT=now;
+        sibs.forEach(s=>{   /* animation fluide des tuiles déplacées */
+          const a=before.get(s),b=s.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;
+          if((dx||dy)&&s.animate)s.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+        });
+      }
     }
     t.style.transform='none';
     const r=t.getBoundingClientRect();
@@ -6429,7 +6462,7 @@ async function sendMessage(){
     const tile=movable(e.target);
     if(!tile)return;
     press={tile:tile,id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,
-      active:editing===tile,dragging:false,timer:0,gx:0,gy:0};
+      active:editing===tile,dragging:false,timer:0,gx:0,gy:0,swapT:-1e9};
     if(!press.active){
       press.timer=setTimeout(function(){
         if(!press||!press.tile.isConnected)return;
@@ -6481,7 +6514,13 @@ async function sendMessage(){
     }
     if(editing){
       const onTile=e.target.closest&&e.target.closest('.tile');
-      exitEdit();
+      const m=movable(onTile);
+      if(m&&m!==editing){          /* autre tuile : on passe le mode modification sur elle */
+        enterEdit(m);
+        e.preventDefault();e.stopImmediatePropagation();
+        return;
+      }
+      exitEdit();                  /* tuile sélectionnée : on quitte le mode */
       if(onTile){e.preventDefault();e.stopImmediatePropagation()}
     }
   }
