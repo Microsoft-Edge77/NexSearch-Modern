@@ -2075,24 +2075,27 @@ html body.edit #nx-edit-bar{
 
 
 
-/* Vignettes images/vidéos : image en plein cadre, sans texte */
+/* Vignettes images/vidéos : image en plein cadre (newsPack / grille dense) */
 #tab-viewport .nx-results-grid > .tile.nx-media-tile,
 .nx-results-grid > .tile.nx-media-tile{
   padding:0 !important;
   display:block !important;
+  position:relative !important;
   background:rgba(255,255,255,.06) !important;
-  min-height:140px !important;
+  min-height:0 !important;
+  height:auto !important;
+  overflow:hidden !important;
 }
 #tab-viewport .nx-results-grid > .tile.nx-media-tile.large,
 .nx-results-grid > .tile.nx-media-tile.large{
-  min-height:280px !important;
+  min-height:0 !important;
 }
 #tab-viewport .nx-results-grid > .tile.nx-media-tile > img,
 .nx-results-grid > .tile.nx-media-tile > img{
   display:block !important;
   width:100% !important;
   height:100% !important;
-  min-height:inherit !important;
+  min-height:0 !important;
   object-fit:cover !important;
   object-position:center !important;
   border:0 !important;
@@ -2702,8 +2705,24 @@ function renderHist(){const h=hist();$('#hist-list').innerHTML=h.length?h.map((q
 /* Lieu météo */
 function openLoc(){$('#loc-box').style.display='block';$('#loc-in').value='';locList([]);$('#loc-in').focus()}
 function locList(a){$('#loc-list').innerHTML='<div class="hist-i"><a id="loc-gps">Ma position</a></div>'+a.map((r,i)=>`<div class="hist-i"><a data-i="${i}">${esc(r.name)}${r.admin1?', '+esc(r.admin1):''} · ${esc(r.country||'')}</a></div>`).join('');
- $('#loc-gps').onclick=()=>setLoc(null);$$('#loc-list a[data-i]').forEach(x=>x.onclick=()=>{const r=a[x.dataset.i];setLoc({lat:r.latitude,lon:r.longitude,city:r.name})})}
-function setLoc(L){lset('nex_loc',L?JSON.stringify(L):'null');$('#loc-box').style.display='none';$('#w-city').textContent='Localisation…';initWeather().catch(()=>{})}
+ $('#loc-gps').onclick=()=>{
+  if(navigator.geolocation){
+   navigator.geolocation.getCurrentPosition(
+    pos=>setLoc({lat:pos.coords.latitude,lon:pos.coords.longitude,city:'Ma position'}),
+    ()=>setLoc(null),
+    {enableHighAccuracy:false,timeout:8000,maximumAge:300000}
+   );
+  }else setLoc(null);
+ };
+ $$('#loc-list a[data-i]').forEach(x=>x.onclick=()=>{const r=a[x.dataset.i];setLoc({lat:r.latitude,lon:r.longitude,city:r.name})})}
+function setLoc(L){lset('nex_loc',L?JSON.stringify(L):'null');$('#loc-box').style.display='none';const wc=$('#w-city');if(wc)wc.textContent='Localisation…';initWeather().catch(()=>{});
+ /* Cartes : repositionner réellement la carte sur le lieu choisi (pas seulement le libellé). */
+ if(typeof S!=='undefined'&&S.tab==='cartes'){
+  if(L&&(L.city||(L.lat!=null&&L.lon!=null))){
+   const nq=(L.city&&String(L.city).trim())||(String(L.lat)+','+String(L.lon));
+   S.q=nq;const hi=$('#header-input');if(hi)hi.value=nq;renderTab();
+  }else if(S.q){renderTab()}
+ }}
 let lt;
 
 /* Navigation / recherche */
@@ -3103,7 +3122,7 @@ function newsFill(g){const ts=[...g.querySelectorAll('.tile')];if(!ts.length)ret
  const r=ts.length%cols;if(!r)return;
  const last=ts[ts.length-1];
  last.style.setProperty('grid-column',r===1?'1 / -1':'span '+(cols-r+1),'important')}
-window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsPack(g);const rg=document.querySelector('#tab-viewport .nx-results-grid.nx-news-results');if(rg&&rg.children.length)newsPack(rg)},{passive:true});
+window.addEventListener('resize',()=>{const g=document.getElementById('news-grid');if(g&&g.children.length)newsPack(g);document.querySelectorAll('#tab-viewport .nx-results-grid').forEach(rg=>{if(rg.children.length&&(rg.classList.contains('nx-news-results')||rg.querySelector('.nx-media-tile'))){rg.dataset.packed='';newsPack(rg)}})},{passive:true});
 document.addEventListener('DOMContentLoaded',()=>{const p=$('#px-in');
  const show=()=>{p.value=S.px===NS_PX?NS_LBL:S.px};
  if(S.px===NS_PX)lset('nex_px','');
@@ -3326,12 +3345,29 @@ TABS['vidéos']=async(q,e)=>{
   };
   return '<div class="tiles-grid nx-results-grid" id="lst">'+v.map(tile).join('')+'</div>'+more('YouTube','https://www.youtube.com/results?search_query='+e);
 };
-TABS.cartes=async(q,e)=>{const L=(()=>{try{return JSON.parse(localStorage.getItem('nexloc')||'null')}catch(x){return null}})();
- const a=await jget('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+e);if(!a.length)throw 0;
- const [so,no,we,ea]=a[0].boundingbox;
- return `<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${we},${so},${ea},${no}&layer=mapnik&marker=${a[0].lat},${a[0].lon}"></iframe>
- <div class="map-placebar"><div><div class="w-title">Explorer un lieu</div><div class="result-desc">${esc(L?(L.city||'Position choisie'):'Lieu recherché : '+q)}</div></div><button class="calc-btn" style="background:var(--accent)" onclick="openLoc()">⌖ Choisir un lieu</button></div>
- <div class="results-list">${a.map(r=>`<div class="result-entry"><div><a class="result-title" target="_blank" rel="noopener" href="https://www.openstreetmap.org?mlat=${r.lat}&mlon=${r.lon}#map=15/${r.lat}/${r.lon}">${esc(r.display_name)}</a><div class="result-url"><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/directions?to=${r.lat},${r.lon}">Itinéraire ›</a></div></div></div>`).join('')}</div>`};
+TABS.cartes=async(q,e)=>{const L=(()=>{try{return JSON.parse(localStorage.getItem('nex_loc')||'null')}catch(x){return null}})();
+ let a=[];try{a=await jget('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+e)||[]}catch(_){a=[]}
+ /* Priorité au lieu explicitement choisi (sélecteur), sinon premier résultat de la recherche. */
+ let lat=null,lon=null,bbox=null;
+ const qn=String(q||'').trim().toLowerCase();
+ const ln=L&&L.city?String(L.city).trim().toLowerCase():'';
+ if(L&&L.lat!=null&&L.lon!=null&&(!qn||qn===ln||qn==='ma position')){
+  lat=+L.lat;lon=+L.lon;
+  const d=0.08;bbox=[lon-d,lat-d,lon+d,lat+d];
+ }
+ if((lat==null||lon==null)&&a.length){
+  lat=+a[0].lat;lon=+a[0].lon;
+  const [so,no,we,ea]=a[0].boundingbox;bbox=[+we,+so,+ea,+no];
+ }
+ /* Dernier recours : lieu enregistré même si la requête diffère (Nominatim indisponible). */
+ if((lat==null||lon==null)&&L&&L.lat!=null&&L.lon!=null){
+  lat=+L.lat;lon=+L.lon;
+  const d=0.08;bbox=[lon-d,lat-d,lon+d,lat+d];
+ }
+ if(lat==null||lon==null||!bbox)throw Error('Aucun résultat');
+ const list=Array.isArray(a)?a:[];
+ return `<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]}&layer=mapnik&marker=${lat},${lon}"></iframe>
+ <div class="results-list">${list.map(r=>`<div class="result-entry"><div><a class="result-title" target="_blank" rel="noopener" href="https://www.openstreetmap.org?mlat=${r.lat}&mlon=${r.lon}#map=15/${r.lat}/${r.lon}">${esc(r.display_name)}</a><div class="result-url"><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/directions?to=${r.lat},${r.lon}">Itinéraire ›</a></div></div></div>`).join('')}</div>`};
 
 TABS.shopping=async(q,e)=>{let a=[];try{a=await nsCached('shop:'+e,600000,()=>feedItems('https://www.ebay.fr/rss?_rss=1&_ftrt=901&_ftrv=1&_sacat=0&_nkw='+e))}catch(x){}
  const tile=r=>`<a class="tile live" href="${safe(r.l)}" target="_blank" rel="noopener" style="text-decoration:none"><div class="live-tile-inner"><div class="tile-face"><div class="tile-sub">Produit</div><div class="tile-main">${esc(cutWords(r.t,70))}</div><div class="tile-sub">eBay</div></div><div class="tile-face back"><div class="tile-main">${esc(cutWords(r.d||'',120))}</div><div class="tile-sub">Voir l’annonce ›</div></div></div></a>`;
@@ -3360,7 +3396,14 @@ renderTab=async function(more){const id=more?S.rid:++S.rid,q=S.q,e=encodeURIComp
  try{const h=await TABS[t](q,e,S.pg);if(id!==S.rid)return;
   const mb=$('#more-btn');if(mb)mb.parentElement.remove();
   if(more)$('#lst').insertAdjacentHTML('beforeend',h);else box(h);
-  try{const rg=document.querySelector('#tab-viewport .nx-results-grid');if(rg&&typeof newsFill==='function')newsFill(rg)}catch(_){}
+  try{
+   const rg=document.querySelector('#tab-viewport .nx-results-grid');
+   if(rg){
+    if(t==='actualités'||t==='images'||t==='vidéos'){
+     if(typeof newsPack==='function'){rg.dataset.packed='';newsPack(rg)}
+    }else if(typeof newsFill==='function')newsFill(rg);
+   }
+  }catch(_){}
   try{if(t==='actualités'&&typeof nxActivateNewsResults==='function')nxActivateNewsResults()}catch(_){}
   if(!more&&t==='cartes')$('#tab-viewport').insertAdjacentHTML('afterbegin','<div class="widget-box" style="max-width:none"><div class="w-title">Choisir un lieu</div><button class="calc-btn" style="margin-top:10px;background:var(--accent)" onclick="openLoc()">Ouvrir le sélecteur</button></div>');
   
