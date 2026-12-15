@@ -1915,10 +1915,110 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         .nx-gp-custom.show{display:block}
         .nx-gp-err{color:#ff8a8a;font-size:.85rem;min-height:1.2em;margin-top:6px}
         body.edit .nx-group .tile{outline:1px dashed rgba(255,255,255,.35)}
-        @media (max-width:600px){
-          .nx-group-title{font-size:1.5rem}
-          .nx-gm-card{padding:16px}
-          .nx-gp-list{grid-template-columns:1fr 1fr}
+        @media (max-width:700px), (pointer:coarse){
+          .nx-group-title{font-size:1.45rem}
+          .nx-group-head{flex-wrap:wrap;align-items:flex-start;gap:8px;padding:8px 0 12px}
+          .nx-group-actions{width:100%;flex-wrap:wrap;gap:8px}
+          .nx-group-actions button{
+            flex:1 1 calc(50% - 8px);
+            min-height:44px;
+            padding:12px 10px;
+            font-size:.95rem;
+            -webkit-tap-highlight-color:transparent;
+          }
+          #nx-add-group-btn{
+            width:calc(100% - 8px);
+            max-width:none;
+            min-height:52px;
+            margin:12px 4px 32px;
+            font-size:1.15rem;
+            padding:16px;
+            -webkit-tap-highlight-color:transparent;
+          }
+          /* Feuille modale plein écran tactile */
+          #nx-group-modal,#nx-group-picker{
+            padding:0;
+            display:none;
+            align-items:stretch;
+            justify-content:stretch;
+          }
+          #nx-group-modal.open,#nx-group-picker.open{
+            display:flex;
+            animation:none;
+          }
+          #nx-group-modal .nx-gm-card,
+          #nx-group-picker .nx-gm-card{
+            max-width:none !important;
+            width:100%;
+            min-height:100%;
+            margin:0;
+            border:0;
+            border-radius:0;
+            padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));
+            box-shadow:none;
+            display:flex;
+            flex-direction:column;
+          }
+          #nx-group-modal .nx-gm-card h3,
+          #nx-group-picker .nx-gm-card h3{font-size:1.55rem}
+          #nx-group-modal .nx-gm-card input,
+          #nx-group-picker .nx-gm-card input{
+            min-height:48px;
+            font-size:1.05rem;
+            padding:14px 12px;
+          }
+          .nx-gm-actions{
+            margin-top:auto;
+            padding-top:16px;
+            position:sticky;
+            bottom:0;
+            background:linear-gradient(transparent,rgba(22,24,28,.96) 30%);
+          }
+          .nx-gm-actions button{
+            flex:1;
+            min-height:48px;
+            font-size:1.05rem;
+            padding:14px 12px;
+          }
+          .nx-gp-list{
+            grid-template-columns:1fr 1fr;
+            max-height:none;
+            flex:1;
+            overflow-y:auto;
+            -webkit-overflow-scrolling:touch;
+          }
+          .nx-gp-item{
+            min-height:88px;
+            padding:14px;
+            -webkit-tap-highlight-color:transparent;
+          }
+          .nx-gp-tabs{gap:8px;position:sticky;top:0;background:rgba(22,24,28,.96);z-index:2;padding-top:4px}
+          .nx-gp-tab{font-size:1.1rem;padding:10px 6px 12px;min-height:44px}
+          body.edit .nx-group-grid > .tile.nx-group-tile{
+            touch-action:none;
+          }
+          body.edit .nx-group-grid > .tile.nx-group-tile.nx-g-dragging{
+            opacity:.92;
+            z-index:30;
+            box-shadow:0 12px 28px rgba(0,0,0,.45);
+          }
+          /* Poignée de redimensionnement tactile plus large */
+          body.edit .nx-group-tile .tctl{
+            display:flex !important;
+            top:auto;bottom:0;right:0;left:0;
+            width:100%;
+            justify-content:space-around;
+            background:rgba(0,0,0,.72);
+          }
+          body.edit .nx-group-tile .tctl b{
+            flex:1;
+            min-height:40px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:1.1rem;
+            padding:8px 4px;
+          }
         }
 
 #nx-edit-bar{
@@ -6964,7 +7064,7 @@ async function sendMessage(){
 
 
 <script id="nx-custom-groups">
-/* Groupes personnalisés — page d'accueil NexSearch (intégration mode édition) */
+/* Groupes personnalisés — page d'accueil NexSearch (PC + mobile tactile) */
 (function(){
   'use strict';
   const KEY='nex_groups_v1';
@@ -6991,10 +7091,14 @@ async function sendMessage(){
     {id:'tab-shop',label:'Shopping',sub:'Onglet',kind:'search',q:'',tab:'shopping',prompt:1}
   ];
   const SZ=['','wide','large','xwide'];
+  const HOLD_MS=420;
   let state={groups:[]};
   let activeGroupId=null;
   let selectedPresets=new Set();
   let renameMode=false;
+  let editTile=null; // {gid,tid} when editing custom shortcut
+  let press=null;
+  let swallowClick=false;
 
   function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
   function load(){
@@ -7011,6 +7115,7 @@ async function sendMessage(){
   function $(s,r){return (r||document).querySelector(s)}
   function $$(s,r){return [...(r||document).querySelectorAll(s)]}
   function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function isMobile(){return window.matchMedia('(max-width:700px), (pointer:coarse)').matches}
 
   function safeUrl(u){
     try{
@@ -7027,7 +7132,7 @@ async function sendMessage(){
   }
 
   function openModal(){
-    renameMode=false;activeGroupId=null;
+    renameMode=false;activeGroupId=null;editTile=null;
     $('#nx-gm-title').textContent='Nouveau groupe';
     $('#nx-gm-ok').textContent='Créer';
     $('#nx-gm-name').value='';
@@ -7037,7 +7142,7 @@ async function sendMessage(){
   }
   function openRename(id){
     const g=state.groups.find(x=>x.id===id);if(!g)return;
-    renameMode=true;activeGroupId=id;
+    renameMode=true;activeGroupId=id;editTile=null;
     $('#nx-gm-title').textContent='Renommer le groupe';
     $('#nx-gm-ok').textContent='Enregistrer';
     $('#nx-gm-name').value=g.name||'';
@@ -7046,7 +7151,12 @@ async function sendMessage(){
     setTimeout(()=>{$('#nx-gm-name').focus();$('#nx-gm-name').select()},50);
   }
   function closeModal(){$('#nx-group-modal').classList.remove('open')}
-  function closePicker(){$('#nx-group-picker').classList.remove('open');selectedPresets.clear()}
+  function closePicker(){
+    $('#nx-group-picker').classList.remove('open');
+    selectedPresets.clear();
+    editTile=null;
+    const ok=$('#nx-gp-ok');if(ok)ok.textContent='Ajouter';
+  }
 
   function createGroup(){
     const name=($('#nx-gm-name').value||'').trim();
@@ -7071,13 +7181,20 @@ async function sendMessage(){
     g.collapsed=!g.collapsed;save();render();
   }
 
+  function setPickerTab(mode){
+    $$('.nx-gp-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===mode));
+    const custom=mode==='custom';
+    $('#nx-gp-preset').style.display=custom?'none':'block';
+    $('#nx-gp-custom').classList.toggle('show',custom);
+    $('#nx-gp-err').textContent='';
+  }
+
   function openPicker(id){
-    activeGroupId=id;selectedPresets.clear();
-    $$('.nx-gp-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='preset'));
-    $('#nx-gp-preset').style.display='block';
-    $('#nx-gp-custom').classList.remove('show');
+    activeGroupId=id;selectedPresets.clear();editTile=null;
+    setPickerTab('preset');
     $('#nx-gp-cname').value='';$('#nx-gp-curl').value='';$('#nx-gp-cico').value='';
     $('#nx-gp-err').textContent='';
+    const ok=$('#nx-gp-ok');if(ok)ok.textContent='Ajouter';
     const list=$('#nx-gp-list');
     list.innerHTML=PRESETS.map(p=>'<div class="nx-gp-item" data-id="'+esc(p.id)+'" role="button" tabindex="0"><small>'+esc(p.sub)+'</small><span>'+esc(p.label)+'</span></div>').join('');
     $$('.nx-gp-item',list).forEach(el=>{
@@ -7090,17 +7207,38 @@ async function sendMessage(){
     $('#nx-group-picker').classList.add('open');
   }
 
+  function openEditCustom(gid,tid){
+    const g=state.groups.find(x=>x.id===gid);if(!g)return;
+    const t=g.tiles.find(x=>x.id===tid);if(!t||t.type!=='custom')return;
+    activeGroupId=gid;editTile={gid,tid};selectedPresets.clear();
+    setPickerTab('custom');
+    $('#nx-gp-cname').value=t.name||'';
+    $('#nx-gp-curl').value=t.url||'';
+    $('#nx-gp-cico').value=t.icon||'';
+    $('#nx-gp-err').textContent='';
+    const ok=$('#nx-gp-ok');if(ok)ok.textContent='Enregistrer';
+    $('#nx-gp-title').textContent='Modifier le raccourci';
+    $('#nx-group-picker').classList.add('open');
+  }
+
   function addFromPicker(){
     const g=state.groups.find(x=>x.id===activeGroupId);if(!g)return;
     const tab=$$('.nx-gp-tab').find(t=>t.classList.contains('active'));
     const mode=tab?tab.dataset.tab:'preset';
-    if(mode==='custom'){
+    if(mode==='custom'||editTile){
       const name=($('#nx-gp-cname').value||'').trim();
       const url=safeUrl($('#nx-gp-curl').value);
       let icon=($('#nx-gp-cico').value||'').trim();
       if(icon){icon=safeUrl(icon);if(!icon){$('#nx-gp-err').textContent='URL d’icône invalide (http/https uniquement).';return}}
-      if(!name){$('#nx-gp-err').textContent='Indiquez un nom.';return}
-      if(!url){$('#nx-gp-err').textContent='URL invalide. Utilisez http:// ou https://.';return}
+      if(!name){$('#nx-gp-err').textContent='Indiquez un nom de site.';return}
+      if(!url){$('#nx-gp-err').textContent='Adresse du site invalide. Utilisez http:// ou https://.';return}
+      if(editTile){
+        const t=g.tiles.find(x=>x.id===editTile.tid);
+        if(t){t.name=name;t.url=url;t.icon=icon||faviconFor(url);t.type='custom'}
+        save();render();closePicker();
+        const title=$('#nx-gp-title');if(title)title.textContent='Ajouter des raccourcis';
+        return;
+      }
       g.tiles.push({id:uid(),type:'custom',name:name,url:url,icon:icon||faviconFor(url),size:''});
       save();render();closePicker();return;
     }
@@ -7120,8 +7258,7 @@ async function sendMessage(){
   function cycleSize(gid,tid){
     const g=state.groups.find(x=>x.id===gid);if(!g)return;
     const t=g.tiles.find(x=>x.id===tid);if(!t)return;
-    const mobile=window.matchMedia('(max-width:700px), (pointer:coarse)').matches;
-    const cyc=mobile?['','wide','large']:SZ;
+    const cyc=isMobile()?['','wide','large']:SZ;
     const n=cyc[(cyc.indexOf(t.size||'')+1)%cyc.length];
     t.size=n;save();render();
   }
@@ -7131,6 +7268,17 @@ async function sendMessage(){
     const i=g.tiles.findIndex(x=>x.id===tid);if(i<0)return;
     const j=i+dir;if(j<0||j>=g.tiles.length)return;
     const [item]=g.tiles.splice(i,1);g.tiles.splice(j,0,item);save();render();
+  }
+
+  function reorderTile(gid,fromId,toId){
+    if(fromId===toId)return;
+    const g=state.groups.find(x=>x.id===gid);if(!g)return;
+    const i=g.tiles.findIndex(x=>x.id===fromId);
+    const j=g.tiles.findIndex(x=>x.id===toId);
+    if(i<0||j<0)return;
+    const [item]=g.tiles.splice(i,1);
+    g.tiles.splice(j,0,item);
+    save();render();
   }
 
   function moveGroup(id,dir){
@@ -7177,21 +7325,22 @@ async function sendMessage(){
     if(t.size)cls+=' '+t.size;
     if(t.type==='custom'){
       cls+=' custom';
-      sub='Lien';main=t.name||'Site';
+      sub='Site';main=t.name||'Site';
       if(t.icon)extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
     }else{
       const p=PRESETS.find(x=>x.id===t.preset);
       if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
       else{main=t.preset||'Raccourci'}
     }
-    const ctl='<div class="tctl"><b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b><b data-a="x" role="button" tabindex="0" aria-label="Retirer">×</b></div>';
+    const editBtn=t.type==='custom'?'<b data-a="e" role="button" tabindex="0" aria-label="Modifier">✎</b>':'';
+    const ctl='<div class="tctl"><b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b>'+editBtn+'<b data-a="x" role="button" tabindex="0" aria-label="Retirer">×</b></div>';
     return '<div class="'+cls+'" data-gid="'+esc(g.id)+'" data-tid="'+esc(t.id)+'" role="button" tabindex="0">'
       +ctl+extra+'<div class="tile-sub">'+esc(sub)+'</div><div class="tile-main">'+esc(main)+'</div></div>';
   }
 
   function render(){
     const root=$('#nx-groups-root');if(!root)return;
-    if(!state.groups.length){root.innerHTML='';return}
+    if(!state.groups.length){root.innerHTML='';bindTilePointers();return}
     root.innerHTML=state.groups.map(g=>{
       const chev='<span class="nx-group-chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg></span>';
       const actions='<div class="nx-group-actions">'
@@ -7209,7 +7358,6 @@ async function sendMessage(){
         +'</section>';
     }).join('');
 
-    // group head actions
     $$('.nx-group',root).forEach(sec=>{
       const gid=sec.dataset.gid;
       const head=$('.nx-group-head',sec);
@@ -7225,17 +7373,14 @@ async function sendMessage(){
           else if(a==='dn')moveGroup(gid,1);
           return;
         }
-        // toggle only when not clicking actions
-        if(!document.body.classList.contains('edit')||!e.target.closest('.nx-group-actions')){
-          toggleCollapse(gid);
-        }
+        if(!e.target.closest('.nx-group-actions'))toggleCollapse(gid);
       });
     });
 
-    // tiles
     $$('.nx-group-tile',root).forEach(el=>{
       const gid=el.dataset.gid,tid=el.dataset.tid;
       el.addEventListener('click',e=>{
+        if(swallowClick){swallowClick=false;e.preventDefault();e.stopPropagation();return}
         const b=e.target.closest('.tctl b');
         if(b){
           e.preventDefault();e.stopPropagation();
@@ -7244,6 +7389,7 @@ async function sendMessage(){
           else if(a==='r')moveTile(gid,tid,1);
           else if(a==='s')cycleSize(gid,tid);
           else if(a==='x')removeTile(gid,tid);
+          else if(a==='e')openEditCustom(gid,tid);
           return;
         }
         if(document.body.classList.contains('edit'))return;
@@ -7261,6 +7407,102 @@ async function sendMessage(){
         }
       });
     });
+    bindTilePointers();
+  }
+
+  /* ----- Déplacement tactile des tuiles de groupe (appui long) ----- */
+  function clearPress(){
+    if(press&&press.timer)clearTimeout(press.timer);
+    if(press&&press.tile){
+      press.tile.classList.remove('nx-g-dragging');
+      press.tile.style.transform='';
+      press.tile.style.zIndex='';
+    }
+    press=null;
+  }
+  function onPointerDown(e){
+    if(!document.body.classList.contains('edit'))return;
+    if(!isMobile())return;
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    const tile=e.target.closest&&e.target.closest('.nx-group-tile');
+    if(!tile||!tile.closest('.nx-group-grid'))return;
+    if(e.target.closest&&e.target.closest('.tctl'))return;
+    const gid=tile.dataset.gid,tid=tile.dataset.tid;
+    clearPress();
+    press={
+      tile,gid,tid,id:e.pointerId,
+      x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,
+      active:false,dragging:false,timer:0,gx:0,gy:0
+    };
+    press.timer=setTimeout(()=>{
+      if(!press||press.tile!==tile)return;
+      press.active=true;
+      swallowClick=true;
+      try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){}
+      tile.classList.add('nx-g-dragging');
+    },HOLD_MS);
+  }
+  function onPointerMove(e){
+    if(!press||e.pointerId!==press.id)return;
+    press.lx=e.clientX;press.ly=e.clientY;
+    const d=Math.hypot(e.clientX-press.x,e.clientY-press.y);
+    if(!press.active){
+      if(d>12){clearTimeout(press.timer);press=null}
+      return;
+    }
+    if(!press.dragging){
+      if(d<=8)return;
+      press.dragging=true;
+      const r=press.tile.getBoundingClientRect();
+      press.gx=e.clientX-r.left;press.gy=e.clientY-r.top;
+    }
+    e.preventDefault();
+    const t=press.tile;
+    t.style.transform='none';
+    const r=t.getBoundingClientRect();
+    t.style.transform='translate('+(e.clientX-press.gx-r.left)+'px,'+(e.clientY-press.gy-r.top)+'px) scale(1.04)';
+    t.style.zIndex='40';
+    // swap target under finger
+    const grid=t.parentElement;if(!grid)return;
+    let over=null;
+    for(const s of grid.children){
+      if(s===t||!s.classList.contains('nx-group-tile'))continue;
+      const b=s.getBoundingClientRect();
+      const mx=b.width*.2,my=b.height*.2;
+      if(e.clientX>=b.left+mx&&e.clientX<=b.right-mx&&e.clientY>=b.top+my&&e.clientY<=b.bottom-my){over=s;break}
+    }
+    if(over&&over.dataset.tid&&over.dataset.tid!==press.tid){
+      reorderTile(press.gid,press.tid,over.dataset.tid);
+      // after render, recover press on new node
+      const nt=document.querySelector('.nx-group-tile[data-gid="'+press.gid+'"][data-tid="'+press.tid+'"]');
+      if(nt){
+        press.tile=nt;
+        nt.classList.add('nx-g-dragging');
+      }
+    }
+  }
+  function onPointerUp(e){
+    if(!press||e.pointerId!==press.id)return;
+    const was=press;
+    clearTimeout(was.timer);
+    if(was.dragging||was.active)swallowClick=true;
+    if(was.tile){
+      was.tile.classList.remove('nx-g-dragging');
+      was.tile.style.transform='';
+      was.tile.style.zIndex='';
+    }
+    press=null;
+  }
+  function bindTilePointers(){
+    /* listeners are document-level once */
+  }
+  let pointersBound=false;
+  function ensurePointers(){
+    if(pointersBound)return;pointersBound=true;
+    document.addEventListener('pointerdown',onPointerDown,true);
+    document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
+    document.addEventListener('pointerup',onPointerUp,true);
+    document.addEventListener('pointercancel',onPointerUp,true);
   }
 
   function bindUI(){
@@ -7274,25 +7516,18 @@ async function sendMessage(){
     if(pok)pok.onclick=addFromPicker;
     if(pcancel)pcancel.onclick=closePicker;
     $$('.nx-gp-tab').forEach(tab=>{
-      tab.onclick=()=>{
-        $$('.nx-gp-tab').forEach(t=>t.classList.remove('active'));
-        tab.classList.add('active');
-        const custom=tab.dataset.tab==='custom';
-        $('#nx-gp-preset').style.display=custom?'none':'block';
-        $('#nx-gp-custom').classList.toggle('show',custom);
-        $('#nx-gp-err').textContent='';
-      };
+      tab.onclick=()=>setPickerTab(tab.dataset.tab);
     });
     document.addEventListener('keydown',e=>{
       if(e.key!=='Escape')return;
       if($('#nx-group-picker').classList.contains('open'))closePicker();
       else if($('#nx-group-modal').classList.contains('open'))closeModal();
     });
-    // click outside card closes
     ['nx-group-modal','nx-group-picker'].forEach(id=>{
       const ov=$('#'+id);if(!ov)return;
       ov.addEventListener('click',e=>{if(e.target===ov){if(id==='nx-group-modal')closeModal();else closePicker()}});
     });
+    ensurePointers();
   }
 
   function init(){
@@ -7653,12 +7888,12 @@ async function sendMessage(){
       <div class="nx-gp-list" id="nx-gp-list"></div>
     </div>
     <div id="nx-gp-custom" class="nx-gp-custom">
-      <label for="nx-gp-cname">Nom du raccourci</label>
-      <input type="text" id="nx-gp-cname" maxlength="60" placeholder="Pronote" autocomplete="off">
-      <label for="nx-gp-curl">Adresse URL</label>
-      <input type="url" id="nx-gp-curl" placeholder="https://…" autocomplete="off">
+      <label for="nx-gp-cname">Nom du site</label>
+      <input type="text" id="nx-gp-cname" maxlength="60" placeholder="Nom du site ou du raccourci" autocomplete="off">
+      <label for="nx-gp-curl">Adresse du site</label>
+      <input type="url" id="nx-gp-curl" placeholder="https://exemple.com" autocomplete="off" inputmode="url">
       <label for="nx-gp-cico">Icône (URL image, facultatif)</label>
-      <input type="url" id="nx-gp-cico" placeholder="https://…/icon.png" autocomplete="off">
+      <input type="url" id="nx-gp-cico" placeholder="https://exemple.com/icon.png" autocomplete="off" inputmode="url">
     </div>
     <div class="nx-gp-err" id="nx-gp-err"></div>
     <div class="nx-gm-actions">
