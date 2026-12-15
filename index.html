@@ -995,8 +995,11 @@ html.no-anim body #settings-panel.open > *{
 #bing-tile .bing-liquid.is-on{opacity:1}
 #bing-tile .bing-liquid canvas{display:block;width:100%;height:100%;border-radius:inherit}
 #bing-tile .tile-face.back>.tile-sub,
-#bing-tile .tile-face.back>.tile-main{position:relative;z-index:2}
+#bing-tile .tile-face.back>.tile-main{position:relative;z-index:2;transition:opacity .35s ease,transform .35s ease}
 #bing-tile .tile-face.back>.tile-main{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#bing-tile.nx-liquid-expand .tile-face.back>.tile-sub,
+#bing-tile.nx-liquid-expand .tile-face.back>.tile-main{text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
+#bing-tile.nx-liquid-expand .bing-liquid{opacity:1}
 @media (hover:none),(pointer:coarse){
   #bing-tile .bing-liquid{display:none!important}
 }
@@ -2608,6 +2611,8 @@ const rss=async u=>{const a=parseRss(await viaProxy(u));if(!a.length)throw 0;ret
 /* ---------- Horloge, météo, Bing, actualités, galerie ---------- */
 function tickClock(){const n=new Date(),loc=({fr:'fr-FR',en:'en-US',ar:'ar',de:'de-DE',es:'es-ES',vi:'vi-VN',zh:'zh-CN',ja:'ja-JP'})[localStorage.getItem('nex_language')||'fr']||'fr-FR';$('#clock-display').textContent=n.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'});$('#date-display').textContent=n.toLocaleDateString(loc,{day:'2-digit',month:'2-digit',year:'numeric'})}
 function rotor(tile,count,apply,min,max){const inner=tile.querySelector('.live-tile-inner'),f=inner.children;let i=0;(function loop(){setTimeout(()=>{if(!tile.isConnected)return;/* tuile retirée : on stoppe la boucle */
+/* Pause turnstile pendant le survol liquid (Bing) ou tout hold explicite */
+if(tile.dataset&&tile.dataset.nxHoldFlip==='1'){loop();return}
 const c=count();if(apply&&c>1){i=(i+1)%c;apply(f[inner.classList.contains('flipped')?0:1],i)}flip(inner);loop()},min+Math.random()*(max-min))})()}
 const WMO={0:'Ciel dégagé',1:'Plutôt dégagé',2:'Partiellement nuageux',3:'Couvert',45:'Brouillard',48:'Brouillard givrant',51:'Bruine légère',53:'Bruine',55:'Bruine dense',61:'Pluie faible',63:'Pluie',65:'Forte pluie',71:'Neige faible',73:'Neige',75:'Forte neige',80:'Averses',81:'Averses',82:'Fortes averses',95:'Orage',96:'Orage et grêle',99:'Orage et grêle'};
 async function initWeather(){let L;try{L=JSON.parse(ls('nex_loc','null'))}catch(e){}
@@ -4481,7 +4486,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
 
 <script id="bing-liquid-cursor">
 /* ======================================================================
-   LIQUID CURSOR — verso de la tuile Bing Image du jour uniquement
+   LIQUID CURSOR — verso de la tuile Bing Image du jour
+   - Cercle organique déformé + traînée fluide
+   - Au survol : pause turnstile + élargissement jusqu'à l'image complète
+   - Hors survol : turnstile préservé
    ====================================================================== */
 (function bingLiquidCursor(){
   'use strict';
@@ -4508,27 +4516,39 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
 
   var img=new Image();
   img.decoding='async';
-  /* Pas de crossOrigin : les CDN Bing bloquent souvent CORS ; le canvas sert uniquement à l'affichage. */
   var imgReady=false;
   var imgURL='';
 
-  var active=false;      /* souris sur le verso affiché */
-  var flipped=false;     /* état réel .flipped */
-  var visible=false;     /* effet allumé */
+  var active=false;      /* pointeur sur la tuile */
+  var flipped=false;
+  var visible=false;
+  var expand=false;      /* mode image complète */
   var raf=0;
   var mx=-1e4,my=-1e4;
-  var cx=-1e4,cy=-1e4;  /* position lissée (liquide) */
+  var cx=-1e4,cy=-1e4;
+  var vx=0,vy=0;         /* vitesse pour étirement */
   var radius=0;
   var targetRadius=0;
   var dpr=Math.min(window.devicePixelRatio||1,2);
   var w=0,h=0;
   var noiseT=0;
+  var trail=[];          /* traînée liquide */
+  var TRAIL_MAX=14;
   var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function isFlipped(){return inner.classList.contains('flipped')}
 
+  function setHold(on){
+    if(on)tile.dataset.nxHoldFlip='1';
+    else delete tile.dataset.nxHoldFlip;
+  }
+
+  function setExpand(on){
+    expand=!!on;
+    tile.classList.toggle('nx-liquid-expand',expand);
+  }
+
   function readImageURL(){
-    /* Priorité : image déjà appliquée sur la face avant par initBing */
     var front=tile.querySelector('.tile-face:not(.back)');
     var bg=front&&front.style.backgroundImage||'';
     var m=bg.match(/url\(["']?([^"')]+)["']?\)/);
@@ -4572,19 +4592,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
     ctx.drawImage(image,dx,dy,dw,dh);
   }
 
-  function organicBlob(x,y,r,t){
-    /* Contour organique : cercle déformé par quelques sinusoïdes */
-    var steps=36;
+  /* Blob organique : déformation plus marquée + étirement selon la vitesse */
+  function organicBlob(x,y,r,t,stretchX,stretchY){
+    var steps=48;
+    var sx=1+(stretchX||0);
+    var sy=1+(stretchY||0);
     ctx.beginPath();
     for(var i=0;i<=steps;i++){
       var a=(i/steps)*Math.PI*2;
       var wobble=1
-        +0.08*Math.sin(a*3+t*1.7)
-        +0.05*Math.sin(a*5-t*2.3)
-        +0.04*Math.cos(a*2+t*1.1);
+        +0.14*Math.sin(a*3+t*1.9)
+        +0.09*Math.sin(a*5-t*2.6)
+        +0.07*Math.cos(a*2+t*1.3)
+        +0.05*Math.sin(a*7+t*0.8);
       var rr=r*wobble;
-      var px=x+Math.cos(a)*rr;
-      var py=y+Math.sin(a)*rr;
+      var px=x+Math.cos(a)*rr*sx;
+      var py=y+Math.sin(a)*rr*sy;
       if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
     }
     ctx.closePath();
@@ -4595,29 +4618,85 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
     ctx.clearRect(0,0,w,h);
     if(!imgReady||radius<0.5)return;
 
-    /* Image pleine, puis masque liquide en destination-in */
     drawCover(img,w,h);
     ctx.globalCompositeOperation='destination-in';
-    var g=ctx.createRadialGradient(cx,cy,radius*0.15,cx,cy,radius);
+
+    /* Traînée : blobs plus petits et plus transparents derrière le curseur */
+    if(!expand&&trail.length){
+      for(var ti=0;ti<trail.length;ti++){
+        var p=trail[ti];
+        var life=p.life;
+        if(life<=0.02)continue;
+        var tr=p.r*life;
+        var gT=ctx.createRadialGradient(p.x,p.y,tr*0.1,p.x,p.y,tr);
+        gT.addColorStop(0,'rgba(0,0,0,'+(0.55*life)+')');
+        gT.addColorStop(0.7,'rgba(0,0,0,'+(0.25*life)+')');
+        gT.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=gT;
+        organicBlob(p.x,p.y,tr,noiseT*0.7+ti*0.4,p.sx*0.5,p.sy*0.5);
+        ctx.fill();
+      }
+    }
+
+    var speed=Math.sqrt(vx*vx+vy*vy);
+    var stretch=Math.min(0.35,speed*0.012);
+    var ang=Math.atan2(vy,vx);
+    var stretchX=stretch*Math.abs(Math.cos(ang));
+    var stretchY=stretch*Math.abs(Math.sin(ang));
+    if(expand){stretchX*=0.15;stretchY*=0.15}
+
+    var g=ctx.createRadialGradient(cx,cy,Math.max(1,radius*0.12),cx,cy,radius);
     g.addColorStop(0,'rgba(0,0,0,1)');
-    g.addColorStop(0.55,'rgba(0,0,0,.92)');
-    g.addColorStop(0.82,'rgba(0,0,0,.35)');
+    g.addColorStop(0.5,'rgba(0,0,0,.94)');
+    g.addColorStop(0.78,'rgba(0,0,0,.4)');
     g.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=g;
-    organicBlob(cx,cy,radius,noiseT);
+    organicBlob(cx,cy,radius,noiseT,stretchX,stretchY);
     ctx.fill();
-    /* second passage plus doux pour le bord fluide */
+
+    /* Passage doux supplémentaire pour le bord fluide */
     ctx.beginPath();
-    ctx.arc(cx,cy,radius*0.92,0,Math.PI*2);
+    ctx.arc(cx,cy,radius*(expand?0.98:0.9),0,Math.PI*2);
     ctx.fill();
+
     ctx.globalCompositeOperation='source-over';
+  }
+
+  function pushTrail(){
+    if(reduced||expand||radius<8)return;
+    var speed=Math.sqrt(vx*vx+vy*vy);
+    if(speed<0.4&&trail.length>4)return;
+    trail.push({
+      x:cx,y:cy,r:radius*0.72,
+      sx:Math.min(0.3,Math.abs(vx)*0.01),
+      sy:Math.min(0.3,Math.abs(vy)*0.01),
+      life:1
+    });
+    if(trail.length>TRAIL_MAX)trail.shift();
+  }
+
+  function decayTrail(){
+    for(var i=trail.length-1;i>=0;i--){
+      trail[i].life*=0.88;
+      if(trail[i].life<0.04)trail.splice(i,1);
+    }
+  }
+
+  function fullRadius(){
+    /* Couvre entièrement la tuile (diagonale / 2 + marge) */
+    return Math.sqrt(w*w+h*h)*0.55;
+  }
+
+  function hoverRadius(){
+    return Math.min(w,h)*0.42;
   }
 
   function tick(){
     raf=0;
-    if(!flipped){
+    if(!flipped&&!active){
       radius+=(0-radius)*0.22;
-      if(radius<0.4){
+      decayTrail();
+      if(radius<0.4&&!trail.length){
         radius=0;
         layer.classList.remove('is-on');
         visible=false;
@@ -4630,25 +4709,42 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
     }
 
     if(active){
-      if(cx<-1e3){cx=mx;cy=my}
+      var prevX=cx,prevY=cy;
+      if(cx<-1e3){cx=mx;cy=my;vx=0;vy=0}
       else{
-        cx+=(mx-cx)*(reduced?1:0.18);
-        cy+=(my-cy)*(reduced?1:0.18);
+        var ease=reduced?1:0.2;
+        var nx=cx+(mx-cx)*ease;
+        var ny=cy+(my-cy)*ease;
+        vx=nx-cx;vy=ny-cy;
+        cx=nx;cy=ny;
       }
-      targetRadius=Math.min(w,h)*0.38;
-      radius+=(targetRadius-radius)*(reduced?1:0.16);
-      noiseT+=0.045;
+      if(expand){
+        /* Centre vers le milieu de la tuile pendant l'élargissement */
+        var midX=w*0.5,midY=h*0.5;
+        cx+=(midX-cx)*(reduced?1:0.12);
+        cy+=(midY-cy)*(reduced?1:0.12);
+        targetRadius=fullRadius();
+      }else{
+        targetRadius=hoverRadius();
+        pushTrail();
+      }
+      radius+=(targetRadius-radius)*(reduced?1:(expand?0.1:0.18));
+      noiseT+=expand?0.03:0.055;
     }else{
       targetRadius=0;
-      radius+=(0-radius)*(reduced?1:0.2);
+      radius+=(0-radius)*(reduced?1:0.18);
+      vx*=0.85;vy*=0.85;
     }
 
-    if(radius>0.4){
+    decayTrail();
+
+    if(radius>0.4||trail.length){
       if(!visible){layer.classList.add('is-on');visible=true}
       paint();
       raf=requestAnimationFrame(tick);
     }else{
       radius=0;
+      trail.length=0;
       layer.classList.remove('is-on');
       visible=false;
       ctx&&ctx.clearRect(0,0,w,h);
@@ -4661,8 +4757,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
 
   function hardReset(){
     active=false;
+    setExpand(false);
+    setHold(false);
     targetRadius=0;
     radius=0;
+    trail.length=0;
+    vx=vy=0;
     cx=mx=-1e4;cy=my=-1e4;
     layer.classList.remove('is-on');
     visible=false;
@@ -4670,58 +4770,71 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
     if(ctx)ctx.clearRect(0,0,w,h);
   }
 
+  function ensureBackFace(){
+    if(!isFlipped()){
+      try{
+        if(typeof flip==='function')flip(inner);
+        else inner.classList.add('flipped');
+      }catch(_){inner.classList.add('flipped')}
+      flipped=true;
+    }
+  }
+
   function onFlipChange(){
     var now=isFlipped();
     if(now===flipped)return;
     flipped=now;
-    if(!flipped){
-      /* Retournement vers l'avant : extinction immédiate du liquid */
+    if(!flipped&&!active){
       hardReset();
-    }else{
+    }else if(flipped){
       sizeCanvas();
       if(!imgURL)setImage(readImageURL());
       askFrame();
     }
   }
 
-  /* Synchronisation stricte avec l'état .flipped (manuel + rotor) */
   new MutationObserver(function(){onFlipChange()}).observe(inner,{attributes:true,attributeFilter:['class']});
   flipped=isFlipped();
 
   tile.addEventListener('pointerenter',function(e){
     if(e.pointerType&&e.pointerType!=='mouse')return;
-    if(!isFlipped())return;
     active=true;
+    setHold(true);
+    setExpand(true);
+    ensureBackFace();
     var b=back.getBoundingClientRect();
     mx=e.clientX-b.left;my=e.clientY-b.top;
     sizeCanvas();
     if(!imgURL)setImage(readImageURL());
+    /* Démarrer près du curseur puis élargir */
+    if(cx<-1e3){cx=mx;cy=my}
     askFrame();
   });
   tile.addEventListener('pointermove',function(e){
     if(e.pointerType&&e.pointerType!=='mouse')return;
-    if(!isFlipped()){if(active||visible)hardReset();return}
     active=true;
+    setHold(true);
+    if(!isFlipped())ensureBackFace();
     var b=back.getBoundingClientRect();
     mx=e.clientX-b.left;my=e.clientY-b.top;
     askFrame();
   },{passive:true});
   tile.addEventListener('pointerleave',function(){
     active=false;
+    setExpand(false);
+    setHold(false);
+    trail.length=0;
     askFrame();
   });
 
-  /* Clic qui déclenche un flip : couper avant la transition visuelle */
   tile.addEventListener('click',function(){
-    /* le flip se produit dans le gestionnaire existant ; on force un check au prochain frame */
     requestAnimationFrame(onFlipChange);
   },true);
 
   window.addEventListener('resize',function(){
-    if(flipped){sizeCanvas();if(visible)paint()}
+    if(flipped||active){sizeCanvas();if(visible)paint()}
   },{passive:true});
 
-  /* Récupérer l'URL dès que initBing l'a posée */
   function watchImage(){
     var u=readImageURL();
     if(u)setImage(u);
@@ -4734,7 +4847,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)active.slic
     window.addEventListener('storage',function(e){if(e.key==='nex_bing')watchImage()});
   }catch(_){}
 
-  /* Expose un petit hook de diagnostic non intrusif */
   try{window.__nexBingLiquidAPI={reset:hardReset,refresh:watchImage,isFlipped:isFlipped}}catch(_){}
 })();
 </script>
