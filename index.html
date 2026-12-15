@@ -2632,9 +2632,71 @@ async function initBing(){const d=new Date().toISOString().slice(0,10);let b;
  if(b){document.body.style.backgroundImage=`url("${b.url}")`;f[0].style.backgroundImage=`url("${b.url}")`;$('#bing-title').textContent=b.t||'Image du jour'}
  else $('#bing-title').textContent='Image du jour indisponible'}
 /* initNews() : définition finale plus bas (liste de médias fiables + repli GDELT) */
-async function initGallery(){const G=await commons('landscape mountains lake',12,'bitmap');if(!G.length)return;const t=$('#gallery-tile'),f=t.querySelectorAll('.tile-face');
- f[0].style.backgroundImage=`url("${G[0].th}")`;f[1].style.backgroundImage=`url("${G[1%G.length].th}")`;
- rotor(t,()=>G.length,(face,i)=>{face.style.backgroundImage=`url("${G[i].th}")`},5000,9000)}
+async function initGallery(){
+ /* Sélection dédiée « Paysages » : paysages complets HD (orientation paysage), min. 8 images.
+    Indépendant de commons() pour ne pas altérer les autres tuiles. */
+ const t=$('#gallery-tile');if(!t)return;
+ const queries=[
+  'panorama landscape mountains filetype:bitmap',
+  'scenic landscape valley lake filetype:bitmap',
+  'wide angle nature landscape mountains filetype:bitmap'
+ ];
+ const seen=new Set();
+ const G=[];
+ const want=10;
+ for(const q of queries){
+  if(G.length>=want)break;
+  try{
+   const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1280&format=json&origin=*&gsrsearch='+encodeURIComponent(q);
+   const j=await jget(url);
+   const pages=Object.values(j.query&&j.query.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+   for(const p of pages){
+    if(G.length>=want)break;
+    const ii=p.imageinfo&&p.imageinfo[0];if(!ii)continue;
+    const thumb=ii.thumburl||ii.url;if(!thumb||seen.has(thumb))continue;
+    const mime=String(ii.mime||'');
+    if(mime&&!/^image\/(jpeg|png|webp)/i.test(mime))continue;
+    const iw=ii.width||ii.thumbwidth||0,ih=ii.height||ii.thumbheight||0;
+    /* Garde les vrais paysages (plus larges que hauts) quand les dimensions sont connues */
+    if(iw&&ih&&iw/ih<1.15)continue;
+    if(iw&&iw<900)continue;
+    seen.add(thumb);
+    G.push({t:(p.title||'').replace(/^File:|\.\w+$/g,''),th:thumb,u:ii.url||thumb});
+   }
+  }catch(e){console.warn('[NexSearch] Paysages :',e)}
+ }
+ /* Repli : requête large si moins de 8 images filtrées */
+ if(G.length<8){
+  try{
+   const j=await jget('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=24&prop=imageinfo&iiprop=url|size&iiurlwidth=1280&format=json&origin=*&gsrsearch='+encodeURIComponent('landscape mountains lake filetype:bitmap'));
+   for(const p of Object.values(j.query&&j.query.pages||{})){
+    if(G.length>=want)break;
+    const ii=p.imageinfo&&p.imageinfo[0];if(!ii)continue;
+    const thumb=ii.thumburl||ii.url;if(!thumb||seen.has(thumb))continue;
+    const iw=ii.width||0,ih=ii.height||0;
+    if(iw&&ih&&iw<ih)continue;
+    seen.add(thumb);
+    G.push({t:(p.title||'').replace(/^File:|\.\w+$/g,''),th:thumb,u:ii.url||thumb});
+   }
+  }catch(e){}
+ }
+ if(!G.length)return;
+ const f=t.querySelectorAll('.tile-face');
+ const paint=face=>{
+  if(!face)return;
+  face.style.backgroundSize='cover';
+  face.style.backgroundPosition='center center';
+  face.style.backgroundRepeat='no-repeat';
+ };
+ f.forEach((face,i)=>{
+  face.style.backgroundImage='url("'+G[i%G.length].th+'")';
+  paint(face);
+ });
+ rotor(t,()=>G.length,(face,i)=>{
+  face.style.backgroundImage='url("'+G[i].th+'")';
+  paint(face);
+ },5000,9000);
+}
 
 async function initPhotosHDTile(){const G=await commons('high resolution nature landscape photography',8,'bitmap');if(!G.length)return;const t=$('#photos-hd-tile');if(!t)return;const f=t.querySelectorAll('.tile-face');f.forEach((face,i)=>{face.style.backgroundImage=`linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)),url("${G[i%G.length].th}")`;face.style.backgroundSize='cover';face.style.backgroundPosition='center'});if(G.length>2)rotor(t,()=>G.length,(face,i)=>{face.style.backgroundImage=`linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)),url("${G[i].th}")`},4500,7000)}
 
