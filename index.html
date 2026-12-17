@@ -1880,6 +1880,10 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         .nx-group-title{font-family:var(--font-light);font-size:2rem;text-transform:lowercase;color:#fff;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
         .nx-group-actions{display:none;gap:4px;flex:none;align-items:center}
         body.edit .nx-group-actions{display:flex}
+        body.nx-m-edit .nx-group-actions{display:flex}
+        @media (max-width:700px), (pointer:coarse){
+          .nx-group-actions{display:flex}
+        }
         .nx-group-actions button{background:rgba(255,255,255,.12);color:#fff;border:0;padding:8px 10px;cursor:pointer;font-size:.85rem}
         .nx-group-actions button:hover{background:var(--accent)}
         .nx-group.collapsed .nx-group-grid{display:none!important}
@@ -1889,6 +1893,12 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         body.edit .nx-group-grid:empty::after{content:"Aucun raccourci — utilisez « Ajouter »";display:block;padding:14px;color:#aaa;font-size:.9rem}
         #nx-add-group-btn{display:none;width:100%;max-width:420px;margin:8px auto 28px;padding:16px 18px;background:rgba(255,255,255,.1);border:1px dashed rgba(255,255,255,.35);color:#fff;font-family:var(--font-light);font-size:1.25rem;cursor:pointer;text-align:center}
         body.edit #nx-add-group-btn{display:block}
+        /* Mobile : bouton toujours accessible en mode édition mobile (nx-m-edit)
+           ou directement visible près des groupes — sans forcer le mode édition PC. */
+        body.nx-m-edit #nx-add-group-btn{display:block}
+        @media (max-width:700px), (pointer:coarse){
+          #nx-add-group-btn{display:block}
+        }
         #nx-add-group-btn:hover{background:var(--accent);border-color:var(--accent)}
         .nx-group-tile.custom{background:rgba(255,255,255,.12)}
         .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:4px}
@@ -4000,6 +4010,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!el('nx-me
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.6)activate(+e.target.dataset.i)}),{root:list,threshold:[.6]});
  function go(d){const n=Math.max(0,Math.min(items.length-1,(cur<0?0:cur)+d));if(list.children[n])list.children[n].scrollIntoView({behavior:'smooth'})}
  function openFlow(){ov.classList.add('open');document.body.style.overflow='hidden';if(!items.length)load(true);else if(cur>=0&&!watchStart&&document.visibilityState==='visible')watchStart=Date.now()}
+ try{window.openFlow=openFlow}catch(_){}
  function closeFlow(){finishWatch();unmount();cur=-1;ov.classList.remove('open');document.body.style.overflow='';if(items.length&&list.children[0])list.scrollTop=0}
  $('#nf-x').onclick=closeFlow;$('#nf-up').onclick=()=>go(-1);$('#nf-down').onclick=()=>go(1);
  snd.onclick=()=>{muted=!muted;SND_RESET();const f=list.querySelector('iframe');if(f)post(f,muted?'mute':'unMute')};
@@ -7309,7 +7320,10 @@ async function sendMessage(){
     {id:'tab-images',label:'Images',sub:'Onglet',kind:'search',q:'',tab:'images',prompt:1},
     {id:'tab-videos',label:'Vidéos',sub:'Onglet',kind:'search',q:'',tab:'vidéos',prompt:1},
     {id:'tab-news',label:'Actualités',sub:'Onglet',kind:'search',q:'',tab:'actualités',prompt:1},
-    {id:'tab-shop',label:'Shopping',sub:'Onglet',kind:'search',q:'',tab:'shopping',prompt:1}
+    {id:'tab-shop',label:'Shopping',sub:'Onglet',kind:'search',q:'',tab:'shopping',prompt:1},
+    {id:'nexflow',label:'NexFlow',sub:'Vidéos',kind:'flow'},
+    {id:'nexcode',label:'NexCode',sub:'Productivité',kind:'url',url:'https://Microsoft-Edge77.github.io/NexCode'},
+    {id:'nexbrowser',label:'NexSearch Browser',sub:'Navigateur',kind:'browser'}
   ];
   const SZ=['','wide','large','xwide'];
   const HOLD_MS=420;
@@ -7387,8 +7401,13 @@ async function sendMessage(){
       const g=state.groups.find(x=>x.id===activeGroupId);
       if(g){g.name=name;save();render();closeModal();return}
     }
-    state.groups.push({id:uid(),name:name,collapsed:false,tiles:[]});
+    const nid=uid();
+    state.groups.push({id:nid,name:name,collapsed:false,tiles:[]});
     save();render();closeModal();
+    /* Mobile : enchaîner directement sur le choix des raccourcis (feuille tactile). */
+    if(isMobile()){
+      setTimeout(function(){ try{ openPicker(nid); }catch(_){} }, 80);
+    }
   }
 
   function deleteGroup(id){
@@ -7523,6 +7542,24 @@ async function sendMessage(){
     }
     if(p.kind==='tool'){if(typeof openTool==='function')openTool(p.tool);return}
     if(p.kind==='ai'){if(typeof openNexAI==='function')openNexAI();return}
+    if(p.kind==='flow'){
+      if(typeof openFlow==='function'){openFlow();return}
+      if(typeof window.openFlow==='function'){window.openFlow();return}
+      const nft=document.getElementById('nf-tile');
+      if(nft){nft.click();return}
+      return;
+    }
+    if(p.kind==='browser'){
+      try{
+        const ov=document.getElementById('nxb-ov');
+        if(ov){ov.classList.add('open');ov.scrollTop=0}
+        else{
+          const more=document.getElementById('nxb-more');
+          if(more)more.click();
+        }
+      }catch(_){}
+      return;
+    }
     if(p.kind==='gd'){
       const gd=document.getElementById('nex-gd-tile');
       if(gd)gd.click();
@@ -7550,7 +7587,7 @@ async function sendMessage(){
       if(t.icon)extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
     }else{
       const p=PRESETS.find(x=>x.id===t.preset);
-      if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
+      if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai'||p.kind==='flow'||p.kind==='browser')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
       else{main=t.preset||'Raccourci'}
     }
     const editBtn=t.type==='custom'?'<b data-a="e" role="button" tabindex="0" aria-label="Modifier">✎</b>':'';
@@ -7840,6 +7877,7 @@ async function sendMessage(){
     document.querySelectorAll('#home-view .tile').forEach(function(x){x.classList.add('nx-still')});
     editing=t;
     t.classList.add('nx-editing');
+    document.body.classList.add('nx-m-edit');
     vibrate();
   }
   function exitEdit(){
@@ -7848,6 +7886,7 @@ async function sendMessage(){
     editing.style.transform='';
     if(editing.parentElement)editing.parentElement.classList.remove('nx-drag-active');
     editing=null;
+    document.body.classList.remove('nx-m-edit');
     try{if(typeof saveLayout==='function')saveLayout()}catch(_){}
   }
 
