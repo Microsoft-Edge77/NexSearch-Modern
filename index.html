@@ -2033,6 +2033,25 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
           }
         }
 
+
+/* Correctifs groupes personnalisés : grille stable, tailles mobiles et icônes de sites. */
+#nx-groups-root .nx-group-grid{grid-auto-flow:row dense;align-items:stretch;grid-auto-rows:minmax(140px,auto)}
+#nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0;min-height:140px;width:auto;max-width:100%;}
+#nx-groups-root .nx-group-grid>.nx-group-tile.wide{grid-column:span 2}
+#nx-groups-root .nx-group-grid>.nx-group-tile.large{grid-column:span 2;grid-row:span 2;min-height:292px}
+#nx-groups-root .nx-group-grid>.nx-group-tile.xwide{grid-column:span 4}
+#nx-groups-root .nx-group-tile .nx-g-ico{display:block;width:36px;height:36px;max-width:36px;object-fit:contain;flex:none;background:rgba(255,255,255,.12);}
+#nx-groups-root .nx-group-tile.nx-g-dragging{opacity:.96;z-index:60;pointer-events:none;transition:none!important;will-change:transform;box-shadow:0 12px 30px #0008}
+@media(max-width:700px),(pointer:coarse){
+ #nx-groups-root .nx-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(140px,auto)!important;gap:10px!important;}
+ #nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0!important;width:100%!important;}
+ #nx-groups-root .nx-group-grid>.nx-group-tile.wide,
+ #nx-groups-root .nx-group-grid>.nx-group-tile.xwide{grid-column:span 2!important;grid-row:auto!important;}
+ #nx-groups-root .nx-group-grid>.nx-group-tile.large{grid-column:span 2!important;grid-row:span 2!important;min-height:290px!important;}
+ body:not(.edit):not(.nx-m-edit) #nx-add-group-btn{display:none!important;}
+ body.nx-m-edit #nx-add-group-btn{display:block!important;}
+}
+
 #nx-edit-bar{
   display:none !important;
   position:fixed !important;
@@ -7402,7 +7421,7 @@ async function sendMessage(){
     }catch(_){return ''}
   }
   function faviconFor(url){
-    try{const h=new URL(url).hostname;return 'https://icons.duckduckgo.com/ip3/'+h+'.ico'}catch(_){return ''}
+    try{return 'https://www.google.com/s2/favicons?domain_url='+encodeURIComponent(new URL(url).origin)+'&sz=64'}catch(_){return ''}
   }
 
   function openModal(){
@@ -7549,7 +7568,7 @@ async function sendMessage(){
     const [item]=g.tiles.splice(i,1);g.tiles.splice(j,0,item);save();render();
   }
 
-  function reorderTile(gid,fromId,toId){
+  function reorderTile(gid,fromId,toId,shouldRender=true){
     if(fromId===toId)return;
     const g=state.groups.find(x=>x.id===gid);if(!g)return;
     const i=g.tiles.findIndex(x=>x.id===fromId);
@@ -7557,7 +7576,8 @@ async function sendMessage(){
     if(i<0||j<0)return;
     const [item]=g.tiles.splice(i,1);
     g.tiles.splice(j,0,item);
-    save();render();
+    save();
+    if(shouldRender)render();
   }
 
   function moveGroup(id,dir){
@@ -7623,7 +7643,7 @@ async function sendMessage(){
     if(t.type==='custom'){
       cls+=' custom';
       sub='Site';main=t.name||'Site';
-      if(t.icon)extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+      if(t.icon){const fallback=faviconFor(t.url);extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" data-fallback="'+esc(fallback)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=\'\'}else{this.style.display=\'none\'}">'}
     }else{
       const p=PRESETS.find(x=>x.id===t.preset);
       if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai'||p.kind==='flow'||p.kind==='browser')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
@@ -7761,30 +7781,39 @@ async function sendMessage(){
       press.dragging=true;
       const r=press.tile.getBoundingClientRect();
       press.gx=e.clientX-r.left;press.gy=e.clientY-r.top;
+      press.tile.classList.add('nx-g-dragging');
     }
     e.preventDefault();
-    const t=press.tile;
+    const t=press.tile,grid=t.parentElement;if(!grid)return;
+    /* Le nœud reste vivant pendant le geste : aucun innerHTML/render à chaque mouvement. */
     t.style.transform='none';
     const r=t.getBoundingClientRect();
-    t.style.transform='translate('+(e.clientX-press.gx-r.left)+'px,'+(e.clientY-press.gy-r.top)+'px) scale(1.04)';
+    t.style.transform='translate('+(e.clientX-press.gx-r.left)+'px,'+(e.clientY-press.gy-r.top)+'px) scale(1.035)';
     t.style.zIndex='40';
-    // swap target under finger
-    const grid=t.parentElement;if(!grid)return;
     let over=null;
-    for(const s of grid.children){
-      if(s===t||!s.classList.contains('nx-group-tile'))continue;
-      const b=s.getBoundingClientRect();
-      const mx=b.width*.2,my=b.height*.2;
-      if(e.clientX>=b.left+mx&&e.clientX<=b.right-mx&&e.clientY>=b.top+my&&e.clientY<=b.bottom-my){over=s;break}
+    for(const candidate of grid.children){
+      if(candidate===t||!candidate.classList||!candidate.classList.contains('nx-group-tile'))continue;
+      const b=candidate.getBoundingClientRect();
+      if(e.clientX>=b.left+b.width*.28&&e.clientX<=b.right-b.width*.28&&e.clientY>=b.top+b.height*.28&&e.clientY<=b.bottom-b.height*.28){over=candidate;break}
     }
-    if(over&&over.dataset.tid&&over.dataset.tid!==press.tid){
-      reorderTile(press.gid,press.tid,over.dataset.tid);
-      // after render, recover press on new node
-      const nt=document.querySelector('.nx-group-tile[data-gid="'+press.gid+'"][data-tid="'+press.tid+'"]');
-      if(nt){
-        press.tile=nt;
-        nt.classList.add('nx-g-dragging');
+    if(over){
+      const before=new Map([...grid.children].filter(n=>n!==t).map(n=>[n,n.getBoundingClientRect()]));
+      if(t.compareDocumentPosition(over)&Node.DOCUMENT_POSITION_FOLLOWING)grid.insertBefore(t,over.nextSibling);
+      else grid.insertBefore(t,over);
+      press.tile=t;
+      const gid=press.gid,tid=press.tid;
+      const g=state.groups.find(x=>x.id===gid);
+      if(g){
+        const ids=[...grid.querySelectorAll(':scope > .nx-group-tile')].map(n=>n.dataset.tid);
+        const byId=new Map(g.tiles.map(item=>[item.id,item]));
+        const ordered=ids.map(id=>byId.get(id)).filter(Boolean);
+        if(ordered.length===g.tiles.length)g.tiles=ordered;
       }
+      /* FLIP léger pour les autres tuiles, sans détruire le pointeur actif. */
+      before.forEach((a,node)=>{
+        const b=node.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;
+        if((dx||dy)&&node.animate)node.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:150,easing:'ease-out'});
+      });
     }
   }
   function onPointerUp(e){
@@ -7797,7 +7826,9 @@ async function sendMessage(){
       was.tile.style.transform='';
       was.tile.style.zIndex='';
     }
+    const didDrag=was.dragging;
     press=null;
+    if(didDrag){save();render()}
   }
   function bindTilePointers(){
     /* listeners are document-level once */
@@ -7828,7 +7859,14 @@ async function sendMessage(){
       if(e.key!=='Escape')return;
       if($('#nx-group-picker').classList.contains('open'))closePicker();
       else if($('#nx-group-modal').classList.contains('open'))closeModal();
+      else if(isMobile())document.body.classList.remove('nx-m-edit');
     });
+    /* Le bouton Ajouter ne doit jamais survivre à la sortie du mode édition tactile. */
+    document.addEventListener('click',e=>{
+      if(!isMobile()||!document.body.classList.contains('nx-m-edit'))return;
+      if(e.target.closest('#nx-add-group-btn,.nx-group-actions,.nx-group-tile,.nx-group-modal,.nx-group-picker'))return;
+      document.body.classList.remove('nx-m-edit');
+    },true);
     ['nx-group-modal','nx-group-picker'].forEach(id=>{
       const ov=$('#'+id);if(!ov)return;
       ov.addEventListener('click',e=>{if(e.target===ov){if(id==='nx-group-modal')closeModal();else closePicker()}});
