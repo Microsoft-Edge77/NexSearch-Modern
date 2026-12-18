@@ -2012,25 +2012,7 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
             z-index:30;
             box-shadow:0 12px 28px rgba(0,0,0,.45);
           }
-          /* Poignée de redimensionnement tactile plus large (édition PC ou appui long mobile) */
-          body.edit .nx-group-tile .tctl,
-          body.nx-m-edit .nx-group-tile .tctl{
-            display:flex !important;
-            top:auto;bottom:0;right:0;left:0;
-            width:100%;
-            justify-content:space-around;
-            background:rgba(0,0,0,.72);
-          }
-          body.edit .nx-group-tile .tctl b,
-          body.nx-m-edit .nx-group-tile .tctl b{
-            flex:1;
-            min-height:40px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-size:1.1rem;
-            padding:8px 4px;
-          }
+          /* Poignée groupes : styles finaux dans le bloc #nx-groups-root (flèche type tuiles classiques) */
         }
 
 
@@ -2061,19 +2043,19 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
 body.edit #nx-groups-root .nx-group-grid>.nx-group-tile,
 body.nx-m-edit #nx-groups-root .nx-group-grid>.nx-group-tile{touch-action:none;-webkit-user-select:none;user-select:none}
 /* Spécificité > #home-view .tiles-grid .tile .tctl{display:none!important} */
-body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl,
-body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl{
+/* PC mode édition : barre complète comme avant */
+body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl{
   display:flex !important;
   position:absolute;z-index:12;
-  top:auto;bottom:0;left:0;right:0;width:100%;
-  justify-content:space-around;align-items:stretch;
-  background:rgba(0,0,0,.78);pointer-events:auto
+  top:0;right:0;left:auto;bottom:auto;width:auto;
+  justify-content:flex-end;align-items:center;
+  background:rgba(0,0,0,.75);pointer-events:auto
 }
-body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b,
-body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b{
-  display:flex !important;flex:1;min-height:42px;align-items:center;justify-content:center;
-  font-size:1.15rem;padding:8px 2px;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent
+body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b{
+  display:flex !important;align-items:center;justify-content:center;
+  min-width:28px;min-height:28px;padding:4px 8px;color:#fff;cursor:pointer
 }
+/* Mobile : identique aux tuiles classiques — petite flèche uniquement sur la tuile en édition */
 @media(max-width:700px),(pointer:coarse){
  #nx-groups-root .nx-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(140px,auto)!important;gap:10px!important;}
  #nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0!important;width:100%!important;}
@@ -2082,11 +2064,54 @@ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b{
  #nx-groups-root .nx-group-grid>.nx-group-tile.large{grid-column:span 2!important;grid-row:span 2!important;min-height:290px!important;}
  body:not(.edit):not(.nx-m-edit) #nx-add-group-btn{display:none!important;}
  body.nx-m-edit #nx-add-group-btn{display:block!important;}
- /* Barre d'outils tactile pleine largeur sous la tuile */
+ /* Par défaut : masquer tctl des groupes sur mobile (comme les autres tuiles) */
  body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl{
-   display:flex !important;bottom:0;left:0;right:0;top:auto;width:100%;
+   display:none !important;
+ }
+ /* Tuile sélectionnée (nx-editing) : uniquement la flèche de redimensionnement en haut à droite */
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile.nx-editing > .tctl{
+   display:flex !important;
+   top:0; right:0; bottom:auto; left:auto;
+   width:auto; background:transparent; z-index:12;
+ }
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile.nx-editing > .tctl b{
+   display:none !important;
+ }
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile.nx-editing > .tctl b[data-a="s"]{
+   display:flex !important; align-items:center; justify-content:center;
+   width:38px; height:38px; padding:0;
+   background:rgba(0,0,0,.6); border:1px solid rgba(255,255,255,.3);
+   font-size:0; color:transparent; border-radius:var(--r,0);
+ }
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile.nx-editing > .tctl b[data-a="s"]::before{
+   content:"";
+   width:18px; height:18px; background:#fff;
+   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' d='M14 4h6v6h-2V7.4L7.4 18H10v2H4v-6h2v2.6L16.6 6H14z'/%3E%3C/svg%3E") center/contain no-repeat;
+ }
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile.nx-editing{
+   outline:2px dashed #fff; outline-offset:-3px;
  }
 }
+/* Fond image sur tuiles de groupe (évite le gris vide) */
+#nx-groups-root .nx-group-tile.nx-has-img{
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+}
+#nx-groups-root .nx-group-tile.nx-has-img::before{
+  content:"";position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:0;pointer-events:none
+}
+#nx-groups-root .nx-group-tile.nx-has-img > .tile-sub,
+#nx-groups-root .nx-group-tile.nx-has-img > .tile-main,
+#nx-groups-root .nx-group-tile.nx-has-img > .nx-g-ico,
+#nx-groups-root .nx-group-tile.nx-has-img > .nx-g-fallback,
+#nx-groups-root .nx-group-tile.nx-has-img > .tctl{position:relative;z-index:2}
+#nx-groups-root .nx-group-tile.nx-has-img > .tile-sub,
+#nx-groups-root .nx-group-tile.nx-has-img > .tile-main{
+  text-shadow:0 1px 3px rgba(0,0,0,.85)
+}
+
 
 #nx-edit-bar{
   display:none !important;
@@ -7596,6 +7621,11 @@ async function sendMessage(){
     const cyc=isMobile()?['','wide','large']:SZ;
     const n=cyc[(cyc.indexOf(t.size||'')+1)%cyc.length];
     t.size=n;save();render();
+    /* Restaurer la sélection d'édition (petite flèche) après re-render */
+    if(isMobile()&&document.body.classList.contains('nx-m-edit')){
+      const el=document.querySelector('.nx-group-tile[data-gid="'+gid+'"][data-tid="'+tid+'"]');
+      if(el)el.classList.add('nx-editing');
+    }
   }
 
   function moveTile(gid,tid,dir){
@@ -7676,6 +7706,7 @@ async function sendMessage(){
 
   function tileHtml(g,t){
     let sub='Raccourci',main='…',extra='',cls='tile turnstyle-tile nx-group-tile';
+    let dataExtra='';
     if(t.size)cls+=' '+t.size;
     if(t.type==='custom'){
       cls+=' custom';
@@ -7683,6 +7714,7 @@ async function sendMessage(){
       const primary=t.icon||faviconFor(t.url);
       const falls=faviconFallbacks(t.url).filter(u=>u&&u!==primary);
       const letter=initialFor(t.name,t.url);
+      dataExtra=' data-nx-img="custom" data-nx-url="'+esc(t.url||'')+'"';
       if(primary){
         extra='<img class="nx-g-ico" src="'+esc(primary)+'" data-fallbacks="'+esc(falls.join('|'))+'" data-letter="'+esc(letter)+'" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__nxIcoErr&&window.__nxIcoErr(this)">';
       } else {
@@ -7690,13 +7722,92 @@ async function sendMessage(){
       }
     }else{
       const p=PRESETS.find(x=>x.id===t.preset);
-      if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai'||p.kind==='flow'||p.kind==='browser')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
-      else{main=t.preset||'Raccourci'}
+      if(p){
+        sub=p.sub;main=p.label;
+        if(p.kind==='tool'||p.kind==='ai'||p.kind==='flow'||p.kind==='browser')cls+=' accent';
+        if(p.kind==='tool'&&p.tool==='calc')cls+=' dark';
+        if(p.id==='bing'||p.id==='gallery'||p.id==='photos'){
+          dataExtra=' data-nx-img="'+esc(p.id)+'"';
+        } else if(p.kind==='url'&&p.url){
+          dataExtra=' data-nx-img="url" data-nx-url="'+esc(p.url)+'"';
+        }
+      } else {main=t.preset||'Raccourci'}
     }
     const editBtn=t.type==='custom'?'<b data-a="e" role="button" tabindex="0" aria-label="Modifier">✎</b>':'';
     const ctl='<div class="tctl"><b data-a="l" role="button" tabindex="0" aria-label="Déplacer à gauche">‹</b><b data-a="s" role="button" tabindex="0" aria-label="Redimensionner">⤢</b><b data-a="r" role="button" tabindex="0" aria-label="Déplacer à droite">›</b>'+editBtn+'<b data-a="x" role="button" tabindex="0" aria-label="Retirer">×</b></div>';
-    return '<div class="'+cls+'" data-gid="'+esc(g.id)+'" data-tid="'+esc(t.id)+'" role="button" tabindex="0">'
+    return '<div class="'+cls+'" data-gid="'+esc(g.id)+'" data-tid="'+esc(t.id)+'"'+dataExtra+' role="button" tabindex="0">'
       +ctl+extra+'<div class="tile-sub">'+esc(sub)+'</div><div class="tile-main">'+esc(main)+'</div></div>';
+  }
+
+  /* Applique de vraies images de fond sur les widgets image (évite le gris) */
+  const _imgCache={};
+  function setTileBg(el,url){
+    if(!el||!url)return;
+    el.classList.add('nx-has-img');
+    el.style.backgroundImage='linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.42)),url("'+String(url).replace(/"/g,'%22')+'")';
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='center';
+  }
+  function decorateGroupImages(){
+    const root=$('#nx-groups-root');if(!root)return;
+    const nodes=$$('[data-nx-img]',root);
+    if(!nodes.length)return;
+    /* Bing : réutilise le cache journalier */
+    let bingUrl='';
+    try{const b=JSON.parse(localStorage.getItem('nex_bing')||'null');if(b&&b.url)bingUrl=b.url}catch(_){}
+    const homeBing=document.querySelector('#bing-tile .tile-face');
+    if(!bingUrl&&homeBing){
+      const m=(homeBing.style.backgroundImage||'').match(/url\(["']?([^"')]+)["']?\)/);
+      if(m)bingUrl=m[1];
+    }
+    nodes.forEach(function(el){
+      const kind=el.getAttribute('data-nx-img');
+      if(kind==='bing'&&bingUrl){setTileBg(el,bingUrl);return}
+      if(kind==='gallery'||kind==='photos'){
+        const srcId=kind==='gallery'?'gallery-tile':'photos-hd-tile';
+        const face=document.querySelector('#'+srcId+' .tile-face');
+        let url='';
+        if(face){
+          const m=(face.style.backgroundImage||'').match(/url\(["']?([^"')]+)["']?\)/);
+          if(m)url=m[1];
+        }
+        if(url){setTileBg(el,url);return}
+        /* Repli Wikimedia Commons (sans attendre le chargement accueil) */
+        const key=kind;
+        if(_imgCache[key]){setTileBg(el,_imgCache[key]);return}
+        const q=kind==='gallery'?'landscape mountains lake':'high resolution nature landscape';
+        fetch('https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url|size&iiurlwidth=640&format=json&origin=*&gsrsearch='+encodeURIComponent(q+' filetype:bitmap'))
+          .then(r=>r.json()).then(j=>{
+            const pages=Object.values((j.query&&j.query.pages)||{});
+            for(const p of pages){
+              const ii=p.imageinfo&&p.imageinfo[0];
+              const th=ii&&(ii.thumburl||ii.url);
+              if(th){_imgCache[key]=th;setTileBg(el,th);break}
+            }
+          }).catch(function(){});
+        return;
+      }
+      if(kind==='custom'||kind==='url'){
+        const u=el.getAttribute('data-nx-url')||'';
+        const host=domainOf(u);
+        if(!host)return;
+        /* Fond discret via capture OpenGraph proxy ou favicon agrandi — fallback: image placeholder thématique */
+        const ico=faviconFor(u);
+        if(ico){
+          /* Pour un site : on garde l'icône en img, et on tente un fond via thum.io / screenshot optionnel */
+          const shot='https://image.thum.io/get/width/600/crop/600/noanimate/'+encodeURIComponent(u.startsWith('http')?u:'https://'+host);
+          const img=new Image();
+          img.onload=function(){setTileBg(el,shot)};
+          img.onerror=function(){
+            /* Pas de fond site : au moins une teinte non grise via accent */
+            if(!el.classList.contains('nx-has-img')){
+              el.style.background='linear-gradient(145deg, color-mix(in srgb, var(--accent) 35%, #1a1a1a), #121212)';
+            }
+          };
+          img.src=shot;
+        }
+      }
+    });
   }
 
   function render(){
@@ -7753,7 +7864,14 @@ async function sendMessage(){
           else if(a==='e')openEditCustom(gid,tid);
           return;
         }
-        if(document.body.classList.contains('edit')||document.body.classList.contains('nx-m-edit'))return;
+        if(document.body.classList.contains('nx-m-edit')){
+          /* Mobile : appui court en mode édition → sélectionne la tuile (flèche) sans ouvrir */
+          e.preventDefault();e.stopPropagation();
+          $$('.nx-group-tile.nx-editing').forEach(function(x){x.classList.remove('nx-editing')});
+          el.classList.add('nx-editing');
+          return;
+        }
+        if(document.body.classList.contains('edit'))return;
         const g=state.groups.find(x=>x.id===gid);
         const t=g&&g.tiles.find(x=>x.id===tid);
         if(t)activateTile(t);
@@ -7769,6 +7887,7 @@ async function sendMessage(){
       });
     });
     bindTilePointers();
+    try{decorateGroupImages()}catch(_){}
   }
 
   /* ----- Déplacement des tuiles de groupe (mobile + PC en mode édition) ----- */
@@ -7917,8 +8036,10 @@ async function sendMessage(){
         press.active = true;
         swallowClick = true;
         enterMobileEdit();
+        /* Même UX que les tuiles classiques : une seule tuile « nx-editing » avec la petite flèche */
+        $$('.nx-group-tile.nx-editing').forEach(function(x){x.classList.remove('nx-editing')});
+        tile.classList.add('nx-editing');
         try{ tile.setPointerCapture && tile.setPointerCapture(e.pointerId); press.captured = true; }catch(_){}
-        tile.classList.add('nx-g-dragging');
         try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
       }, HOLD_MS);
     }
@@ -8011,6 +8132,7 @@ async function sendMessage(){
       if(!isMobile()||!document.body.classList.contains('nx-m-edit'))return;
       if(e.target.closest('#nx-add-group-btn,.nx-group-actions,.nx-group-tile,.nx-group-modal,.nx-group-picker'))return;
       document.body.classList.remove('nx-m-edit');
+      $$('.nx-group-tile.nx-editing').forEach(function(x){x.classList.remove('nx-editing')});
     },true);
     ['nx-group-modal','nx-group-picker'].forEach(id=>{
       const ov=$('#'+id);if(!ov)return;
