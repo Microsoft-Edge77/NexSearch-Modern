@@ -2034,14 +2034,46 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         }
 
 
-/* Correctifs groupes personnalisés : grille stable, tailles mobiles et icônes de sites. */
-#nx-groups-root .nx-group-grid{grid-auto-flow:row dense;align-items:stretch;grid-auto-rows:minmax(140px,auto)}
-#nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0;min-height:140px;width:auto;max-width:100%;}
+/* Correctifs groupes personnalisés : grille stable, tailles, icônes, tctl tactile. */
+#nx-groups-root .nx-group-grid{display:grid;grid-auto-flow:row dense;align-items:stretch;grid-auto-rows:minmax(140px,auto);grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+#nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0;min-height:140px;width:auto;max-width:100%;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
 #nx-groups-root .nx-group-grid>.nx-group-tile.wide{grid-column:span 2}
 #nx-groups-root .nx-group-grid>.nx-group-tile.large{grid-column:span 2;grid-row:span 2;min-height:292px}
 #nx-groups-root .nx-group-grid>.nx-group-tile.xwide{grid-column:span 4}
-#nx-groups-root .nx-group-tile .nx-g-ico{display:block;width:36px;height:36px;max-width:36px;object-fit:contain;flex:none;background:rgba(255,255,255,.12);}
-#nx-groups-root .nx-group-tile.nx-g-dragging{opacity:.96;z-index:60;pointer-events:none;transition:none!important;will-change:transform;box-shadow:0 12px 30px #0008}
+/* Icônes : visibles, non masquées, avec fond de secours */
+#nx-groups-root .nx-group-tile .nx-g-ico{
+  display:block!important;width:36px;height:36px;max-width:40%;max-height:40%;
+  object-fit:contain;flex:none;margin-bottom:6px;border-radius:4px;
+  background:rgba(255,255,255,.14);visibility:visible!important;opacity:1!important;
+  position:relative;z-index:2;pointer-events:none
+}
+#nx-groups-root .nx-group-tile .nx-g-fallback{
+  display:flex;align-items:center;justify-content:center;
+  width:36px;height:36px;margin-bottom:6px;border-radius:4px;
+  background:color-mix(in srgb,var(--accent) 55%,#222);color:#fff;
+  font-weight:700;font-size:1rem;line-height:1;flex:none;z-index:2
+}
+#nx-groups-root .nx-group-tile.nx-g-dragging{
+  opacity:.98;z-index:80!important;pointer-events:none;transition:none!important;
+  will-change:transform;box-shadow:0 14px 36px #000a;touch-action:none
+}
+/* En édition : pas de scroll natif sur les tuiles de groupe (priorité drag) */
+body.edit #nx-groups-root .nx-group-grid>.nx-group-tile,
+body.nx-m-edit #nx-groups-root .nx-group-grid>.nx-group-tile{touch-action:none;-webkit-user-select:none;user-select:none}
+/* Spécificité > #home-view .tiles-grid .tile .tctl{display:none!important} */
+body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl,
+body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl{
+  display:flex !important;
+  position:absolute;z-index:12;
+  top:auto;bottom:0;left:0;right:0;width:100%;
+  justify-content:space-around;align-items:stretch;
+  background:rgba(0,0,0,.78);pointer-events:auto
+}
+body.edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b,
+body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl b{
+  display:flex !important;flex:1;min-height:42px;align-items:center;justify-content:center;
+  font-size:1.15rem;padding:8px 2px;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent
+}
 @media(max-width:700px),(pointer:coarse){
  #nx-groups-root .nx-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(140px,auto)!important;gap:10px!important;}
  #nx-groups-root .nx-group-grid>.nx-group-tile{min-width:0!important;width:100%!important;}
@@ -2050,6 +2082,10 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
  #nx-groups-root .nx-group-grid>.nx-group-tile.large{grid-column:span 2!important;grid-row:span 2!important;min-height:290px!important;}
  body:not(.edit):not(.nx-m-edit) #nx-add-group-btn{display:none!important;}
  body.nx-m-edit #nx-add-group-btn{display:block!important;}
+ /* Barre d'outils tactile pleine largeur sous la tuile */
+ body.nx-m-edit #home-view #nx-groups-root .tiles-grid .nx-group-tile > .tctl{
+   display:flex !important;bottom:0;left:0;right:0;top:auto;width:100%;
+ }
 }
 
 #nx-edit-bar{
@@ -2103,6 +2139,7 @@ html body.edit #nx-edit-bar{
   #home-view .tile,#home-view .tile *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #home-view a.tile{-webkit-user-drag:none}
   #home-view .tiles-grid .tile .tctl{display:none !important}
+  /* Exception groupes : gérée par body.nx-m-edit #home-view #nx-groups-root ... (spécificité supérieure) */
   #home-view .tiles-grid .tile .tctl b[data-a="l"],
   #home-view .tiles-grid .tile .tctl b[data-a="r"]{display:none !important}
   #home-view .tiles-grid .tile.nx-editing .tctl{
@@ -7643,7 +7680,14 @@ async function sendMessage(){
     if(t.type==='custom'){
       cls+=' custom';
       sub='Site';main=t.name||'Site';
-      if(t.icon){const fallback=faviconFor(t.url);extra='<img class="nx-g-ico" src="'+esc(t.icon)+'" data-fallback="'+esc(fallback)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=\'\'}else{this.style.display=\'none\'}">'}
+      const primary=t.icon||faviconFor(t.url);
+      const falls=faviconFallbacks(t.url).filter(u=>u&&u!==primary);
+      const letter=initialFor(t.name,t.url);
+      if(primary){
+        extra='<img class="nx-g-ico" src="'+esc(primary)+'" data-fallbacks="'+esc(falls.join('|'))+'" data-letter="'+esc(letter)+'" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__nxIcoErr&&window.__nxIcoErr(this)">';
+      } else {
+        extra='<span class="nx-g-fallback" aria-hidden="true">'+esc(letter)+'</span>';
+      }
     }else{
       const p=PRESETS.find(x=>x.id===t.preset);
       if(p){sub=p.sub;main=p.label;if(p.kind==='tool'||p.kind==='ai'||p.kind==='flow'||p.kind==='browser')cls+=' accent';if(p.kind==='tool'&&p.tool==='calc')cls+=' dark'}
@@ -7727,119 +7771,220 @@ async function sendMessage(){
     bindTilePointers();
   }
 
-  /* ----- Déplacement tactile des tuiles de groupe (appui long) ----- */
+  /* ----- Déplacement des tuiles de groupe (mobile + PC en mode édition) ----- */
+  window.__nxIcoErr = function(img){
+    try{
+      const raw = img.getAttribute('data-fallbacks') || '';
+      const list = raw.split('|').map(function(s){return s.trim()}).filter(Boolean);
+      if(list.length){
+        const next = list.shift();
+        img.setAttribute('data-fallbacks', list.join('|'));
+        img.src = next;
+        return;
+      }
+      const letter = img.getAttribute('data-letter') || '?';
+      const span = document.createElement('span');
+      span.className = 'nx-g-fallback';
+      span.setAttribute('aria-hidden','true');
+      span.textContent = letter;
+      if(img.parentNode) img.parentNode.replaceChild(span, img);
+    }catch(_){}
+  };
+
   function clearPress(){
-    if(press&&press.timer)clearTimeout(press.timer);
-    if(press&&press.tile){
-      press.tile.classList.remove('nx-g-dragging');
-      press.tile.style.transform='';
-      press.tile.style.zIndex='';
+    if(press && press.timer) clearTimeout(press.timer);
+    if(press && press.tile){
+      try{ if(press.captured && press.tile.releasePointerCapture) press.tile.releasePointerCapture(press.id); }catch(_){}
+      const t = press.tile;
+      t.classList.remove('nx-g-dragging');
+      t.style.transform = '';
+      t.style.zIndex = '';
+      t.style.position = '';
+      t.style.left = '';
+      t.style.top = '';
+      t.style.width = '';
+      t.style.height = '';
+      t.style.margin = '';
+      t.style.pointerEvents = '';
+      if(press.ph && press.ph.parentNode){
+        try{ press.ph.parentNode.insertBefore(t, press.ph); }catch(_){}
+        try{ press.ph.remove(); }catch(_){}
+      }
     }
-    press=null;
+    press = null;
   }
   function isEditMode(){
-    return document.body.classList.contains('edit')||document.body.classList.contains('nx-m-edit');
+    return document.body.classList.contains('edit') || document.body.classList.contains('nx-m-edit');
   }
   function enterMobileEdit(){
-    if(!isMobile())return;
+    if(!isMobile()) return;
     document.body.classList.add('nx-m-edit');
-    try{if(navigator.vibrate)navigator.vibrate(15)}catch(_){}
+    try{ if(navigator.vibrate) navigator.vibrate(15); }catch(_){}
+  }
+  function applyDragVisual(e){
+    if(!press || !press.tile) return;
+    const t = press.tile;
+    if(press.dragW){
+      const left = press.originLeft + (e.clientX - press.x);
+      const top = press.originTop + (e.clientY - press.y);
+      t.style.position = 'fixed';
+      t.style.left = left + 'px';
+      t.style.top = top + 'px';
+      t.style.width = press.dragW + 'px';
+      t.style.height = press.dragH + 'px';
+      t.style.transform = 'scale(1.04)';
+      t.style.zIndex = '80';
+      t.style.margin = '0';
+      t.style.pointerEvents = 'none';
+    } else {
+      const dx = e.clientX - press.x;
+      const dy = e.clientY - press.y;
+      t.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04)';
+      t.style.zIndex = '80';
+    }
+  }
+  function tryReorder(e){
+    if(!press || !press.tile) return;
+    const t = press.tile;
+    const grid = t.parentElement;
+    if(!grid) return;
+    const slot = press.ph || t;
+    let over = null;
+    for(const candidate of grid.children){
+      if(candidate === t || candidate === press.ph) continue;
+      if(!candidate.classList || !candidate.classList.contains('nx-group-tile')) continue;
+      const b = candidate.getBoundingClientRect();
+      const mx = b.width * 0.25, my = b.height * 0.25;
+      if(e.clientX >= b.left + mx && e.clientX <= b.right - mx &&
+         e.clientY >= b.top + my && e.clientY <= b.bottom - my){
+        over = candidate; break;
+      }
+    }
+    if(!over) return;
+    const now = performance.now();
+    if(now - (press.swapT || 0) < 140) return;
+    press.swapT = now;
+    const before = new Map([...grid.children].filter(n => n !== t && n !== press.ph).map(n => [n, n.getBoundingClientRect()]));
+    /* Déplacer le placeholder (emplacement) plutôt que la tuile fixed */
+    if(slot.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING){
+      grid.insertBefore(slot, over.nextSibling);
+    } else {
+      grid.insertBefore(slot, over);
+    }
+    /* Ordre mémoire d'après le placeholder + les autres tuiles */
+    const g = state.groups.find(x => x.id === press.gid);
+    if(g){
+      const ids = [];
+      for(const n of grid.children){
+        if(n === t) continue;
+        if(n === press.ph){ ids.push(press.tid); continue; }
+        if(n.classList && n.classList.contains('nx-group-tile') && n.dataset.tid) ids.push(n.dataset.tid);
+      }
+      const byId = new Map(g.tiles.map(item => [item.id, item]));
+      const ordered = ids.map(id => byId.get(id)).filter(Boolean);
+      if(ordered.length === g.tiles.length) g.tiles = ordered;
+    }
+    before.forEach(function(a, node){
+      const b = node.getBoundingClientRect();
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if((dx || dy) && node.animate){
+        node.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}], {duration:160, easing:'ease-out'});
+      }
+    });
   }
   function onPointerDown(e){
-    if(!isMobile())return;
-    if(e.pointerType==='mouse'&&e.button!==0)return;
-    const tile=e.target.closest&&e.target.closest('.nx-group-tile');
-    if(!tile||!tile.closest('.nx-group-grid'))return;
-    if(e.target.closest&&e.target.closest('.tctl'))return;
-    const gid=tile.dataset.gid,tid=tile.dataset.tid;
+    /* Mobile : toujours ; PC : seulement en mode édition (body.edit) */
+    const mobile = isMobile();
+    if(!mobile && !document.body.classList.contains('edit')) return;
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const tile = e.target.closest && e.target.closest('.nx-group-tile');
+    if(!tile || !tile.closest('.nx-group-grid')) return;
+    if(e.target.closest && e.target.closest('.tctl')) return;
+    const gid = tile.dataset.gid, tid = tile.dataset.tid;
     clearPress();
-    const already=isEditMode();
-    press={
-      tile,gid,tid,id:e.pointerId,
-      x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,
-      active:already,dragging:false,timer:0,gx:0,gy:0
+    const already = isEditMode();
+    press = {
+      tile: tile, gid: gid, tid: tid, id: e.pointerId,
+      x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY,
+      active: already || !mobile, /* PC edit: drag immédiat */
+      dragging: false, timer: 0, captured: false, swapT: 0
     };
-    press.timer=setTimeout(()=>{
-      if(!press||press.tile!==tile)return;
-      press.active=true;
-      swallowClick=true;
-      if(!already)enterMobileEdit();
-      else {try{if(navigator.vibrate)navigator.vibrate(12)}catch(_){}}
-      tile.classList.add('nx-g-dragging');
-    },HOLD_MS);
+    if(press.active){
+      /* déjà en mode édition : on pourra glisser dès un petit mouvement */
+    } else {
+      press.timer = setTimeout(function(){
+        if(!press || press.tile !== tile) return;
+        press.active = true;
+        swallowClick = true;
+        enterMobileEdit();
+        try{ tile.setPointerCapture && tile.setPointerCapture(e.pointerId); press.captured = true; }catch(_){}
+        tile.classList.add('nx-g-dragging');
+        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){}
+      }, HOLD_MS);
+    }
   }
   function onPointerMove(e){
-    if(!press||e.pointerId!==press.id)return;
-    press.lx=e.clientX;press.ly=e.clientY;
-    const d=Math.hypot(e.clientX-press.x,e.clientY-press.y);
+    if(!press || e.pointerId !== press.id) return;
+    press.lx = e.clientX; press.ly = e.clientY;
+    const d = Math.hypot(e.clientX - press.x, e.clientY - press.y);
     if(!press.active){
-      if(d>12){clearTimeout(press.timer);press=null}
+      if(d > 12){ clearTimeout(press.timer); press = null; }
       return;
     }
     if(!press.dragging){
-      if(d<=8)return;
-      press.dragging=true;
-      const r=press.tile.getBoundingClientRect();
-      press.gx=e.clientX-r.left;press.gy=e.clientY-r.top;
-      press.tile.classList.add('nx-g-dragging');
-    }
-    e.preventDefault();
-    const t=press.tile,grid=t.parentElement;if(!grid)return;
-    /* Le nœud reste vivant pendant le geste : aucun innerHTML/render à chaque mouvement. */
-    t.style.transform='none';
-    const r=t.getBoundingClientRect();
-    t.style.transform='translate('+(e.clientX-press.gx-r.left)+'px,'+(e.clientY-press.gy-r.top)+'px) scale(1.035)';
-    t.style.zIndex='40';
-    let over=null;
-    for(const candidate of grid.children){
-      if(candidate===t||!candidate.classList||!candidate.classList.contains('nx-group-tile'))continue;
-      const b=candidate.getBoundingClientRect();
-      if(e.clientX>=b.left+b.width*.28&&e.clientX<=b.right-b.width*.28&&e.clientY>=b.top+b.height*.28&&e.clientY<=b.bottom-b.height*.28){over=candidate;break}
-    }
-    if(over){
-      const before=new Map([...grid.children].filter(n=>n!==t).map(n=>[n,n.getBoundingClientRect()]));
-      if(t.compareDocumentPosition(over)&Node.DOCUMENT_POSITION_FOLLOWING)grid.insertBefore(t,over.nextSibling);
-      else grid.insertBefore(t,over);
-      press.tile=t;
-      const gid=press.gid,tid=press.tid;
-      const g=state.groups.find(x=>x.id===gid);
-      if(g){
-        const ids=[...grid.querySelectorAll(':scope > .nx-group-tile')].map(n=>n.dataset.tid);
-        const byId=new Map(g.tiles.map(item=>[item.id,item]));
-        const ordered=ids.map(id=>byId.get(id)).filter(Boolean);
-        if(ordered.length===g.tiles.length)g.tiles=ordered;
+      if(d <= 8) return;
+      press.dragging = true;
+      swallowClick = true;
+      const t = press.tile;
+      try{ if(!press.captured && t.setPointerCapture){ t.setPointerCapture(press.id); press.captured = true; } }catch(_){}
+      t.classList.add('nx-g-dragging');
+      const r = t.getBoundingClientRect();
+      press.originLeft = r.left;
+      press.originTop = r.top;
+      press.dragW = r.width;
+      press.dragH = r.height;
+      /* Placeholder pour conserver la place dans la grille */
+      if(!press.ph){
+        const ph = document.createElement('div');
+        ph.className = t.className.replace('nx-g-dragging','') + ' nx-g-ph';
+        ph.style.visibility = 'hidden';
+        ph.style.pointerEvents = 'none';
+        ph.dataset.ph = '1';
+        press.ph = ph;
+        t.parentElement.insertBefore(ph, t);
       }
-      /* FLIP léger pour les autres tuiles, sans détruire le pointeur actif. */
-      before.forEach((a,node)=>{
-        const b=node.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;
-        if((dx||dy)&&node.animate)node.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:150,easing:'ease-out'});
-      });
     }
+    if(e.cancelable) e.preventDefault();
+    applyDragVisual(e);
+    tryReorder(e);
   }
   function onPointerUp(e){
-    if(!press||e.pointerId!==press.id)return;
-    const was=press;
+    if(!press || e.pointerId !== press.id) return;
+    const was = press;
     clearTimeout(was.timer);
-    if(was.dragging||was.active)swallowClick=true;
-    if(was.tile){
-      was.tile.classList.remove('nx-g-dragging');
-      was.tile.style.transform='';
-      was.tile.style.zIndex='';
+    if(was.dragging || was.active) swallowClick = true;
+    const didDrag = !!was.dragging;
+    /* clearPress replace la tuile au bon emplacement (placeholder) et nettoie les styles */
+    clearPress();
+    if(didDrag){
+      save();
+      render();
     }
-    const didDrag=was.dragging;
-    press=null;
-    if(didDrag){save();render()}
   }
-  function bindTilePointers(){
-    /* listeners are document-level once */
+  function onTouchMoveDoc(e){
+    /* Bloque le scroll page pendant un drag de tuile de groupe actif */
+    if(press && press.active && press.dragging && e.cancelable) e.preventDefault();
   }
-  let pointersBound=false;
+  function bindTilePointers(){ /* document-level once via ensurePointers */ }
+  let pointersBound = false;
   function ensurePointers(){
-    if(pointersBound)return;pointersBound=true;
-    document.addEventListener('pointerdown',onPointerDown,true);
-    document.addEventListener('pointermove',onPointerMove,{capture:true,passive:false});
-    document.addEventListener('pointerup',onPointerUp,true);
-    document.addEventListener('pointercancel',onPointerUp,true);
+    if(pointersBound) return;
+    pointersBound = true;
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointermove', onPointerMove, {capture:true, passive:false});
+    document.addEventListener('pointerup', onPointerUp, true);
+    document.addEventListener('pointercancel', onPointerUp, true);
+    document.addEventListener('touchmove', onTouchMoveDoc, {capture:true, passive:false});
   }
 
   function bindUI(){
