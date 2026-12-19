@@ -1890,7 +1890,9 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         /* Mobile : bouton visible uniquement après appui long (mode édition mobile nx-m-edit) */
         body.nx-m-edit #nx-add-group-btn{display:block}
         #nx-add-group-btn:hover{background:var(--accent);border-color:var(--accent)}
-        .nx-group-tile.custom{background:rgba(255,255,255,.12)}
+        .nx-group-tile.custom{background:rgba(255,255,255,.12)!important;background-image:none!important}
+        .nx-group-tile.custom.nx-has-img{background-image:none!important;background-color:rgba(255,255,255,.12)!important}
+        .nx-group-tile.custom.nx-has-img::before,.nx-group-tile.custom.nx-has-img::after{display:none!important}
         .nx-group-tile.nx-has-img{
           background-color:transparent!important;
           background-size:cover!important;
@@ -1903,7 +1905,7 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
           z-index:2;
           position:relative;
         }
-        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:4px}
+        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:0;background:transparent!important}
         .nx-group-tile .tile-main{font-size:1rem}
         #nx-group-modal,#nx-group-picker{display:none;position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.82);backdrop-filter:blur(var(--blur,10px));-webkit-backdrop-filter:blur(var(--blur,10px));padding:40px 6%;overflow-y:auto}
         #nx-group-modal.open,#nx-group-picker.open{display:block;animation:turnstyleIn .4s cubic-bezier(.1,.9,.2,1) both}
@@ -2033,9 +2035,9 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
 /* Icônes : visibles, non masquées, avec fond de secours */
 #nx-groups-root .nx-group-tile .nx-g-ico{
   display:block!important;width:36px;height:36px;max-width:40%;max-height:40%;
-  object-fit:contain;flex:none;margin-bottom:6px;border-radius:4px;
-  background:rgba(255,255,255,.14);visibility:visible!important;opacity:1!important;
-  position:relative;z-index:2;pointer-events:none
+  object-fit:contain;flex:none;margin-bottom:6px;border-radius:0;
+  background:transparent!important;visibility:visible!important;opacity:1!important;
+  position:relative;z-index:2;pointer-events:none;box-shadow:none
 }
 #nx-groups-root .nx-group-tile .nx-g-fallback{
   display:flex;align-items:center;justify-content:center;
@@ -7765,24 +7767,13 @@ async function sendMessage(){
         return;
       }
       if(kind==='custom'||kind==='url'){
-        const u=el.getAttribute('data-nx-url')||'';
-        const host=domainOf(u);
-        if(!host){
-          if(!el.classList.contains('nx-has-img')){
-            el.style.background='linear-gradient(145deg, color-mix(in srgb, var(--accent) 35%, #1a1a1a), #121212)';
-          }
-          return;
-        }
-        /* Fond via capture d'écran légère ; sinon teinte d'accent */
-        const shot='https://image.thum.io/get/width/600/crop/600/noanimate/'+encodeURIComponent(u.startsWith('http')?u:'https://'+host);
-        const img=new Image();
-        img.onload=function(){setTileBg(el,shot)};
-        img.onerror=function(){
-          if(!el.classList.contains('nx-has-img')){
-            el.style.background='linear-gradient(145deg, color-mix(in srgb, var(--accent) 35%, #1a1a1a), #121212)';
-          }
-        };
-        img.src=shot;
+        /* Raccourcis site : fond gris Metro uniquement, pas de capture ni teinte d'accent.
+           L'icône (favicon) reste seule, sans carré de fond. */
+        el.classList.remove('nx-has-img');
+        el.removeAttribute('data-nx-bg');
+        el.style.backgroundImage='';
+        el.style.backgroundColor='';
+        return;
       }
     });
     /* Si images d'origine pas encore prêtes, réessayer quelques fois */
