@@ -1623,7 +1623,7 @@ html[lang="vi"]{--font-seg:"Segoe UI",Arial,sans-serif}
         @media(prefers-reduced-motion:reduce){.ai-type-cursor{animation:none}}
         /* NexAI Mode IA : sphère neuronale transparente (Canvas 2D). */
         .nxai-loading{display:flex;align-items:center;min-height:70px;isolation:isolate}
-        .nexai-sphere-container{display:block;width:min(220px,calc(100vw - 64px));height:min(220px,calc(100vw - 64px));flex:none;margin:0 12px 0 0;background:transparent}
+        .nexai-sphere-container{display:block;width:64px;height:64px;flex:none;margin:0 12px 0 0;background:transparent}
         .nexai-sphere-canvas{display:block;width:100%;height:100%;background:transparent;pointer-events:none}
         .nxai-msg.ai .nxai-answer-shell{position:relative;perspective:1100px;transform-origin:50% 45%;backface-visibility:hidden;transform-style:preserve-3d}
         .nxai-msg.ai.nxai-answer-pending .nxai-answer-shell{animation:nxai-answer-materialize .78s cubic-bezier(.16,.84,.24,1) both;will-change:transform,opacity}
@@ -2469,6 +2469,35 @@ html body.edit #nx-edit-bar{
 </style>
 
 
+<style id="nx-fix-groupes-mobile">
+@media (max-width:700px), (pointer:coarse){
+#nx-groups-root, #nx-add-group-btn, #nx-group-modal, #nx-group-picker{display:none !important;}
+#nx-groups-root{margin-bottom:0;min-height:0;}
+#nx-add-group-btn{margin:0;width:auto;max-width:none;min-height:0;padding:0;}
+}
+</style>
+<style id="nx-fix-listes-mode-ia">
+.nxai-msg.ai ol, .nxai-msg.ai .nxai-answer-content ol{
+  list-style:none !important; counter-reset:nxai-li;
+  margin:.55em 0 .6em 1.9em; padding:0; }
+.nxai-msg.ai ol>li, .nxai-msg.ai .nxai-answer-content ol>li{
+  counter-increment:nxai-li; position:relative; display:list-item;
+  list-style:none !important; padding-left:1.6em; margin:.3em 0; }
+.nxai-msg.ai ol>li::before, .nxai-msg.ai .nxai-answer-content ol>li::before{
+  content:counter(nxai-li) "."; position:absolute; left:0; top:0;
+  min-width:1.25em; text-align:right; color:var(--accent); font-weight:600;
+  font-variant-numeric:tabular-nums; }
+.nxai-msg.ai ul, .nxai-msg.ai .nxai-answer-content ul{
+  list-style:disc outside !important; margin:.55em 0 .6em 1.6em; padding:0 0 0 .3em; }
+.nxai-msg.ai ul>li, .nxai-msg.ai .nxai-answer-content ul>li{
+  display:list-item; margin:.3em 0; padding-left:.15em; }
+.nxai-msg.ai ol ol{ margin-left:1.35em; }
+.nxai-msg.ai li>p:first-child{ margin-top:0; }
+.nxai-msg.ai li>p:last-child{ margin-bottom:0; }
+@media (max-width:640px){
+  .nxai-msg.ai ol, .nxai-msg.ai .nxai-answer-content ol{ margin-left:1.5em; }
+  .nxai-msg.ai ol>li, .nxai-msg.ai .nxai-answer-content ol>li{ padding-left:1.45em; } }
+</style>
 </head>
 <body>
 
@@ -5668,7 +5697,7 @@ function nexaiSphereStart(container) {
         }
         const px = cx + rx * radius * perspective;
         const py = cy + ry * radius * perspective;
-        const dotSize = (0.8 + p.size * 0.85 + glow * 1.45) * perspective * grow * (radius / 150);
+        const dotSize = (0.8 + p.size * 0.85 + glow * 1.45) * perspective * grow;
         const alpha = (0.22 + front * 0.58 + glow * 0.2) + boost;
 
         const q = projected[i];
@@ -5701,7 +5730,7 @@ function nexaiSphereStart(container) {
         o.px = cx + rx * radius * perspective;
         o.py = cy + ry * radius * perspective;
         o.depth = depth;
-        o.dotSize = (0.7 + q.size * 0.6) * perspective * (radius / 150);
+        o.dotSize = (0.7 + q.size * 0.6) * perspective;
         o.alpha = (0.16 + front * 0.34) * twinkle;
         o.glow = 0;
       }
@@ -9049,6 +9078,65 @@ async function sendMessage(){
         document.fonts.ready.then(schedule);
     }
     schedule();
+})();
+</script>
+
+<script id="nx-fix-groupes-mobile-js">
+(function(){
+  var mq = window.matchMedia('(max-width:700px), (pointer:coarse)');
+  var pending = 0;
+  function root(){ return document.getElementById('nx-groups-root'); }
+  function button(){ return document.getElementById('nx-add-group-btn'); }
+  function modals(){ return [document.getElementById('nx-group-modal'), document.getElementById('nx-group-picker')]; }
+  function hide(el){
+    if(!el) return;
+    el.hidden = true;
+    el.style.setProperty('display','none','important');
+    el.setAttribute('data-nx-off','1');
+  }
+  function show(el){
+    if(!el) return;
+    el.hidden = false;
+    el.style.removeProperty('display');
+    el.removeAttribute('data-nx-off');
+  }
+  function disableGroups(){
+    var r = root();
+    if(!r) return;
+    if(!(r.getAttribute('data-nx-off') === '1' && r.childNodes.length === 0)){
+      while(r.firstChild) r.removeChild(r.firstChild);
+    }
+    hide(r);
+    hide(button());
+    modals().forEach(function(m){ if(m) m.classList.remove('open'); });
+    document.documentElement.setAttribute('data-nx-groups','off');
+  }
+  function enableGroups(){
+    var changed = document.documentElement.getAttribute('data-nx-groups') !== 'on';
+    show(root());
+    show(button());
+    document.documentElement.setAttribute('data-nx-groups','on');
+    if(changed && window.NexGroups && typeof window.NexGroups.reload === 'function'){
+      try { window.NexGroups.reload(); } catch(e){}
+    }
+  }
+  function apply(){
+    pending = 0;
+    if(mq.matches) disableGroups(); else enableGroups();
+  }
+  function schedule(){
+    if(pending) return;
+    pending = requestAnimationFrame(apply);
+  }
+  if(mq.addEventListener) mq.addEventListener('change', schedule);
+  else if(mq.addListener) mq.addListener(schedule);
+  window.addEventListener('orientationchange', schedule, { passive: true });
+  window.addEventListener('resize', schedule, { passive: true });
+  var home = document.getElementById('home-view');
+  if(home){
+    new MutationObserver(schedule).observe(home, { childList: true, subtree: true, characterData: true });
+  }
+  schedule();
 })();
 </script>
 
