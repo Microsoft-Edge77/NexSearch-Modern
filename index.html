@@ -4561,6 +4561,15 @@ new MutationObserver(scan).observe(vp,{childList:true,subtree:true});scan()})();
 .no-anim .nx-pv-frame{transition:none}
 .nx-pv-if{position:absolute;left:0;top:0;border:0;max-width:none;transform-origin:0 0;pointer-events:none;background:#fff}
 
+/* ---------- Aperçu impossible : message d'avertissement ---------- */
+.nx-pv-warn{display:none;align-items:flex-start;gap:7px;margin-top:6px;padding:7px 9px;background:rgba(0,0,0,.4);border-left:3px solid #ffb900;font-size:.76rem;line-height:1.3;text-shadow:none}
+.nx-pv-warn svg{width:16px;height:16px;flex:none;color:#ffb900}
+.nx-pv-back[data-pv-state="failed"] .nx-pv-warn{display:flex;animation:nxpvw .35s ease both}
+.nx-pv-back[data-pv-state="failed"] .nx-pv-s,.nx-pv-back[data-pv-state="failed"] .nx-pv-d{display:none}
+.nx-pv-view[data-sz="s"] .nx-pv-warn{padding:5px 7px;font-size:.68rem}
+@keyframes nxpvw{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nx-pv-back[data-pv-state="failed"] .nx-pv-warn{animation:none}}
+
 /* ---------- Résultats en liste : ligne retournable ---------- */
 .results-list .result-entry.nx-pvr{display:block;padding:0;background:none;position:relative;perspective:1400px}
 .nx-pvr-box{position:relative;width:100%;transform-style:preserve-3d}
@@ -4594,8 +4603,11 @@ new MutationObserver(scan).observe(vp,{childList:true,subtree:true});scan()})();
    - iframe créée une seule fois, chargée en continu en arrière-plan dès
      l'apparition de la tuile, quel que soit le sens de la tuile, et
      jamais rechargée aux retournements ;
-   - secours automatique (favicon, titre, URL, description) si le site
-     refuse l'intégration, échoue ou dépasse le délai ;
+   - si le site ne peut pas s'afficher (intégration refusée, page vide,
+     erreur, délai dépassé) : message « Le site ne peut pas s'afficher
+     correctement dans l'aperçu », la tuile/ligne se retourne, puis
+     l'aperçu de ce résultat est supprimé et le résultat reprend son
+     aspect d'origine ; l'hôte refusé est mémorisé pour ne plus être tiré ;
    - aucune protection tierce contournée (iframe sandbox, sans proxy).
    ====================================================================== */
 (()=>{'use strict';
@@ -4604,17 +4616,22 @@ const RATE=0.55,RATE_ROW=0.5,TIMEOUT=45000,LOAD_DELAY=250,ROW_LOADS=3;
 /* Sites connus pour refuser l'intégration (X-Frame-Options / frame-ancestors) :
    on affiche directement le secours, sans requête inutile. */
 const NOEMBED=/(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|linkedin\.com|github\.com|gitlab\.com|reddit\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|netflix\.com|pinterest\.[a-z.]+|tiktok\.com|whatsapp\.com|microsoft\.com|live\.com|office\.com|bing\.com|duckduckgo\.com|apple\.com|paypal\.com|spotify\.com|twitch\.tv|discord\.com|medium\.com|stackoverflow\.com|stackexchange\.com|quora\.com|dropbox\.com|zoom\.us|booking\.com|airbnb\.[a-z.]+|openai\.com|chatgpt\.com|claude\.ai)$/i;
-const MSG={load:'Chargement de l’aperçu…',deny:'Ce site n’autorise pas l’aperçu intégré.',slow:'Aperçu trop long à charger.',net:'Aperçu indisponible.'};
+const MSG={warn:'Le site ne peut pas s’afficher correctement dans l’aperçu',load:'Chargement de l’aperçu…',deny:'Ce site n’autorise pas l’aperçu intégré.',slow:'Aperçu trop long à charger.',net:'Aperçu indisponible.'};
 const hoverOK=()=>!!(window.matchMedia&&matchMedia('(hover:hover)').matches);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return ''}};
 const ICON_WIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 9h18"/></svg>';
+const ICON_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>';
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 const active=[];            /* tuiles dont l'iframe est actuellement chargée */
 let lastSig='',lastSel=[];  /* sélection mémorisée pour la page de résultats courante */
 let nLoad=0;const pending=[]; /* résultats en liste : chargements simultanés limités, file d'attente */
 const reduced=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const eligible=u=>/^https:\/\//i.test(u||'')&&!NOEMBED.test(hostOf(u).toLowerCase());
+/* hôtes ayant déjà refusé l'aperçu : mémorisés pour ne plus être tirés au sort */
+const BAD=new Set();try{JSON.parse(localStorage.getItem('nx-pv-bad')||'[]').forEach(h=>BAD.add(h))}catch(_){}
+function remember(h){if(!h)return;BAD.add(h);try{localStorage.setItem('nx-pv-bad',JSON.stringify(Array.from(BAD).slice(-300)))}catch(_){}}
+const eligible=u=>/^https:\/\//i.test(u||'')&&!NOEMBED.test(hostOf(u).toLowerCase())&&!BAD.has(hostOf(u));
+const warnEl=()=>{const w=el('div','nx-pv-warn');w.innerHTML=ICON_WARN;w.appendChild(el('span','',MSG.warn));return w};
 function pick(flags,rate){const r=flags.map(f=>f&&Math.random()<rate);const k=flags.indexOf(true);if(k>-1&&!r.some(Boolean))r[k]=true;return r}
 
 function btn(cls,icon,label,fn){const b=el('span',cls);b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icon;
@@ -4630,7 +4647,24 @@ function setState(t,s,msg){const st=t._pv,was=st.state;st.state=s;st.back.datase
  if(st.row){if(s==='loading'&&was!=='loading')nLoad++;else if(was==='loading'&&s!=='loading'){nLoad--;pump()}}}
 function drop(t){const st=t._pv;if(st.fr){try{st.fr.src='about:blank'}catch(_){}st.fr.remove();st.fr=null}st.wrap.classList.remove('on')}
 function release(t){const i=active.indexOf(t);if(i>-1)active.splice(i,1)}
-function fail(t,msg){const st=t._pv;clearTimeout(st.to);drop(t);release(t);setState(t,'failed',msg||MSG.net)}
+function fail(t,msg){const st=t._pv;if(!st)return;clearTimeout(st.to);drop(t);release(t);setState(t,'failed',msg||MSG.net);
+ if(msg===MSG.deny)remember(st.host);giveUp(t)}
+/* Échec : avertir (si la face arrière est visible), retourner, puis supprimer l'aperçu de ce résultat */
+function giveUp(t){const st=t._pv;if(!st||st.giving)return;st.giving=true;
+ const shown=st.row?st.flipped:(st.inner.classList.contains('flipped')||(hoverOK()&&t.matches(':hover')));
+ if(!shown)return removePreview(t);
+ st.rt=setTimeout(()=>{if(!t._pv)return;
+  if(st.row)setFlip(t,false);else st.inner.classList.remove('flipped');
+  st.rt=setTimeout(()=>removePreview(t),(reduced()||document.documentElement.classList.contains('no-anim'))?0:950)},2800)}
+function removePreview(t){const st=t._pv;if(!st)return;
+ clearTimeout(st.tm);clearTimeout(st.to);clearTimeout(st.rt);clearTimeout(st.lt);drop(t);release(t);
+ (st.ros||[]).forEach(r=>{try{r.disconnect()}catch(_){}});
+ if(st.row){if(rowIO)rowIO.unobserve(t);const i=pending.indexOf(t);if(i>-1)pending.splice(i,1);
+  Array.from(st.c.childNodes).forEach(k=>t.appendChild(k));st.box.remove();
+  t.classList.remove('nx-pvr','nx-pvr-anim','nx-pvr-flipped');t.dataset.nxPvr='0'}
+ else{st.back.textContent='';st.orig.forEach(k=>st.back.appendChild(k));st.back.classList.remove('nx-pv-back');st.back.removeAttribute('data-pv-state');
+  if(st.openBtn)st.openBtn.remove();t.classList.remove('nx-pv');t.dataset.nxPv='0'}
+ delete t._pv}
 function hide(t){const st=t._pv;if(!st)return;clearTimeout(st.to);drop(t);release(t);if(st.state!=='failed')setState(t,'idle',MSG.load)}
 
 function show(t){const st=t._pv;if(!st||!t.isConnected)return;
@@ -4662,13 +4696,13 @@ function setup(t){
  const view=el('div','nx-pv-view'),fb=el('div','nx-pv-fb'),fi=el('img','nx-pv-fav'),msg=el('span','',MSG.load),stt=el('div','nx-pv-s'),wrap=el('div','nx-pv-frame');
  fi.alt='';if(favSrc)fi.src=favSrc;fi.addEventListener('error',()=>{fi.style.visibility='hidden'});
  stt.append(el('span','nx-pv-spin'),msg);
- fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt);
+ fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl());
  view.append(fb,wrap);
- back.textContent='';back.classList.add('nx-pv-back');back.dataset.pvState='idle';back.append(bar,view);
- front.appendChild(btn('nx-pv-flip',ICON_WIN,'Voir l’aperçu du site',()=>inner.classList.add('flipped')));
+ const orig=Array.from(back.childNodes);back.textContent='';back.classList.add('nx-pv-back');back.dataset.pvState='idle';back.append(bar,view);
+ const ob=btn('nx-pv-flip',ICON_WIN,'Voir l’aperçu du site',()=>inner.classList.add('flipped'));front.appendChild(ob);
  t.classList.add('nx-pv');t.dataset.nxPv='1';
- t._pv={inner,back,view,wrap,msg,href,host,state:'idle',fr:null,tm:0,to:0};
- if(window.ResizeObserver)new ResizeObserver(()=>fit(t)).observe(view);
+ t._pv={inner,back,view,wrap,msg,href,host,state:'idle',fr:null,tm:0,to:0,rt:0,orig,openBtn:ob,ros:[],giving:false};
+ if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit(t));ro.observe(view);t._pv.ros=[ro]}
  /* chargement unique, en arrière-plan, indépendant du sens de la tuile */
  t._pv.tm=setTimeout(()=>show(t),LOAD_DELAY);
  return true}
@@ -4686,7 +4720,7 @@ function setFlip(e,on,auto){const st=e._pv;if(!st||st.flipped===on)return;
  if(on&&st.state==='idle'){const i=pending.indexOf(e);if(i>-1)pending.splice(i,1);st.queued=true;show(e)}}
 function rowLoop(e){const st=e._pv;
  (function loop(){const d=st.flipped&&st.auto?6500:(st.state==='ready'?8000+Math.random()*8000:2500);
-  st.lt=setTimeout(()=>{if(!e.isConnected)return;
+  st.lt=setTimeout(()=>{if(!e.isConnected||e._pv!==st)return;
    if(!reduced()&&!document.documentElement.classList.contains('no-anim')&&!document.hidden&&st.vis&&!st.hover){
     if(st.flipped){if(st.auto)setFlip(e,false)}
     else if(st.state==='ready')setFlip(e,true,true)}
@@ -4703,16 +4737,16 @@ function setupRow(e){
  const view=el('div','nx-pv-view'),fb=el('div','nx-pv-fb'),fi=el('img','nx-pv-fav'),msg=el('span','',MSG.load),stt=el('div','nx-pv-s'),wrap=el('div','nx-pv-frame');
  fi.alt='';if(favSrc)fi.src=favSrc;fi.addEventListener('error',()=>{fi.style.visibility='hidden'});
  stt.append(el('span','nx-pv-spin'),msg);
- fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt);
+ fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl());
  view.append(fb,wrap);view.style.cursor='pointer';
  view.addEventListener('click',()=>{try{window.open(href,'_blank','noopener')}catch(_){}});
  back.dataset.pvState='idle';back.append(bar,view);
  front.appendChild(btn('nx-pvr-open',ICON_WIN,'Voir l’aperçu du site',()=>setFlip(e,true)));
  box.append(front,back);e.appendChild(box);e.classList.add('nx-pvr');e.dataset.nxPvr='1';
- e._pv={row:true,inner:box,box,c,back,view,wrap,msg,href,host,state:'idle',fr:null,tm:0,to:0,lt:0,flipped:false,auto:false,vis:false,hover:false,queued:false,rowH:0,w:0,fh:0};
+ e._pv={row:true,inner:box,box,c,back,view,wrap,msg,href,host,state:'idle',fr:null,tm:0,to:0,lt:0,flipped:false,auto:false,vis:false,hover:false,queued:false,rowH:0,w:0,fh:0,rt:0,ros:[],giving:false};
  const st=e._pv;sizeRow(e);requestAnimationFrame(()=>e.classList.add('nx-pvr-anim'));
- if(window.ResizeObserver)new ResizeObserver(()=>{if(e.clientWidth!==st.w||c.offsetHeight!==st.fh)sizeRow(e)}).observe(e),
-  new ResizeObserver(()=>{if(c.offsetHeight!==st.fh)sizeRow(e)}).observe(c);
+ if(window.ResizeObserver){const r1=new ResizeObserver(()=>{if(e._pv===st&&(e.clientWidth!==st.w||c.offsetHeight!==st.fh))sizeRow(e)}),
+  r2=new ResizeObserver(()=>{if(e._pv===st&&c.offsetHeight!==st.fh)sizeRow(e)});r1.observe(e);r2.observe(c);st.ros=[r1,r2]}
  if(hoverOK()){e.addEventListener('mouseenter',()=>{st.hover=true});e.addEventListener('mouseleave',()=>{st.hover=false})}
  if(rowIO)rowIO.observe(e);else{st.vis=true;queue(e)}
  st.lt=0;rowLoop(e);return true}
