@@ -5228,14 +5228,23 @@ function renderMarkdown(text,sources){
  return html;
 }
 function sourceCard(s,i){return '<a class="nxai-source" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer"><div class="nxai-source-title">['+(i+1)+'] '+esc(cutWords(s.title||s.site||s.url,120))+'</div><div class="nxai-source-tag'+(s.read?' read':'')+'">'+(s.read?'Page lue':'Aperçu du moteur')+(s.kind?' · '+esc(s.kind):'')+'</div><div class="nxai-source-host">'+esc(s.site||host(s.url))+' — '+esc(cutWords(s.url,90))+'</div>'+(s.desc?'<div class="nxai-source-desc">'+esc(cutWords(s.desc,180))+'</div>':'')+'</a>'}
+function stripAIInternalMessages(value){
+ let content=String(value||'');
+ /* Les directives d'image sont des métadonnées internes : elles ne font jamais
+    partie du texte visible, même si le modèle change légèrement leur nom. */
+ content=content.replace(/^[ \t>*`#-]*IMAGE_KEY(?:WORD)?\b[ \t]*:?=?[^\r\n]*(?:\r?\n|$)/gim,'');
+ content=content.replace(/[ \t]+IMAGE_KEY(?:WORD)?\b[ \t]*:?=?[^\r\n]*/gi,'');
+ content=content.replace(/(?:^|[ \t])\[0\](?=\s|$)/g,' ');
+ return content.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
 function extractAIImageDirective(answer){
  let content=String(answer||'').trim(),query='';
- const all=[...content.matchAll(/IMAGE_KEYWORD/gi)];
- if(all.length){const idx=all[all.length-1].index;
-  const tail=content.slice(idx).replace(/^IMAGE_KEYWORD[\s*_`]*:?[\s*_`]*/i,'').split(/\r?\n/)[0];
+ const markers=[...content.matchAll(/IMAGE_KEY(?:WORD)?\b[ \t]*:?=?[ \t]*([^\r\n]*)/gi)];
+ if(markers.length){
+  const marker=markers[markers.length-1],tail=String(marker[1]||'');
   query=tail.replace(/[\[\]"“”«»`*_]+/g,' ').replace(/\s+/g,' ').replace(/[.;,:!\s]+$/,'').trim().slice(0,100);
-  content=content.slice(0,idx).replace(/[\s*_`>\[]+$/,'').trim()}
- content=content.replace(/(?:^|[ \t])\[0\](?=\s|$)/g,' ').replace(/[ \t]+\n/g,'\n').trim();
+ }
+ content=stripAIInternalMessages(content);
  return {content,query};
 }
 async function gatherAIImages(query){
@@ -5281,7 +5290,8 @@ function messageNode(m){
  if(m.role==='user'){div.textContent=m.content;return div}
  const animate=!!m._nxaiAnimate&&!m._nxaiAnimated&&!m.error;
  if(animate)m._nxaiAnimated=true;
- const rendered=renderMarkdown(m.content,m.sources||[]);
+ const safeContent=stripAIInternalMessages(m.content);
+ const rendered=renderMarkdown(safeContent,m.sources||[]);
  if(animate){
   div.classList.add('nxai-answer-pending');
   div.innerHTML='<div class="nxai-answer-shell"><div class="nxai-answer-content">'+rendered+'</div><span class="nxai-answer-cursor" aria-hidden="true"></span></div>';
@@ -5997,7 +6007,8 @@ TABS.web=async function(q,e,pg){
  function renderMessage(m,index){
    const user=m.role==='user';
    const list=Array.isArray(m.sources)?m.sources:[];
-   const body=user?('<p>'+mdInline(String(m.content||''),null).replace(/\n/g,'<br>')+'</p>'):mdToHtml(m.content,list);
+   const visibleContent=user?String(m.content||''):stripAIInternalMessages(m.content);
+   const body=user?('<p>'+mdInline(visibleContent,null).replace(/\n/g,'<br>')+'</p>'):mdToHtml(visibleContent,list);
    let sources='';
    if(!user&&list.length){
      const label=(s,i)=>{
@@ -7406,7 +7417,8 @@ TABS.web=async function(q,e,pg){
    const body=n.querySelector('.nx-message-body');if(!body)return;
    let box=body.querySelector('.nx-stream');
    if(!box){box=document.createElement('div');box.className='nx-stream';body.appendChild(box)}
-   box.innerHTML=mdToHtml(text,sources||null);
+   // Ne jamais exposer les directives internes pendant le streaming, même avant la réponse finale.
+   box.innerHTML=mdToHtml(stripAIInternalMessages(text),sources||null);
    const el=document.getElementById('nx-messages');
    if(el&&el.scrollHeight-el.scrollTop-el.clientHeight<220)el.scrollTop=el.scrollHeight;
  }
@@ -7478,6 +7490,15 @@ async function sendMessage(){
      }else{
        updateThinking(needWeb?'Rédaction de la synthèse à partir des sources lues…':'Construction de la réponse…',2);
        answer=await callNexAI(question,history,sources,c.docs||[],null,[],t=>streamPreview(t,sources));
+       // IMAGE_KEY / IMAGE_KEYWORD est une métadonnée de recherche, jamais du texte utilisateur.
+       // On l'extrait avant tout rendu, puis on recherche des images même si le modèle omet le marqueur.
+       const imageDirective=extractAIImageDirective(answer);
+       answer=imageDirective.content;
+       const imageQuery=imageDirective.query||searchQuery(question);
+       try{
+         const foundImages=await gatherAIImages(imageQuery);
+         if(foundImages.length)images=foundImages.map(x=>({title:x.title,thumbnail:x.thumbnail,image:x.thumbnail,page:x.url,url:x.url}));
+       }catch(imageError){console.warn('[NexAI] Images de synthèse indisponibles :',imageError)}
        const bad=(lastPromptMeta.unverified||[]);
        if(bad.length)answer=String(answer).trim()+'\n\n> ⚠️ **Vérification automatique** : '+bad.join(', ')+(bad.length>1?' ne figurent':' ne figure')+' pas dans les pages lues. Ces valeurs sont à considérer comme non vérifiées.';
      }
@@ -7495,6 +7516,7 @@ async function sendMessage(){
      const stats={workerCalls:workerCalls,sources:citedSources.length,pages:pagesRead};
      const thinking=document.getElementById('nx-thinking');if(thinking)thinking.remove();
      consumeQuota();
+     answer=stripAIInternalMessages(answer);
      c.messages.push({role:'assistant',content:answer,sources:citedSources,images:images,document:generatedDoc,code:codeArtifact,stats:stats,created:Date.now(),workerCalls:workerCalls});
      c.updated=Date.now();save();renderAll();
      if(isFirst){c.title=localTitle(question);save();renderConversationList()}
