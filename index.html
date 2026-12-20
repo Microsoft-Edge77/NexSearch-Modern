@@ -4514,7 +4514,7 @@ const reduced=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce
 const mobileFlip=()=>!!(window.matchMedia&&matchMedia('(pointer:coarse), (max-width:700px)').matches);
 function live(inner){if(inner.dataset.nxLive)return;inner.dataset.nxLive='1';
 (function loop(){setTimeout(()=>{if(!inner.isConnected)return;
-const tile=inner.parentElement;
+const tile=inner.parentElement;if(tile&&tile.classList.contains('nx-single'))return;
 if(!reduced()&&!document.documentElement.classList.contains('no-anim')&&tile&&
    (mobileFlip()||!tile.matches(':hover')))inner.classList.toggle('flipped');
 loop()},5000+Math.random()*6000)})()}
@@ -4571,11 +4571,33 @@ new MutationObserver(scan).observe(vp,{childList:true,subtree:true});scan()})();
 .no-anim .nx-pv-frame{transition:none}
 .nx-pv-if{position:absolute;left:0;top:0;border:0;max-width:none;transform-origin:0 0;pointer-events:none;background:#fff}
 
+/* ---------- Résultat dont l'aperçu a échoué : tuile à face unique, non retournable ---------- */
+.res-tiles .tile.nx-single{perspective:none}
+.res-tiles .tile.nx-single .live-tile-inner,.res-tiles .tile.nx-single:hover .live-tile-inner{transform:none!important;transition:none!important}
+
+/* ---------- Chargement : anneau de points Metro ---------- */
+.nx-pv-ld{display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;position:absolute;inset:0;z-index:1}
+.nx-pv-back[data-pv-state="loading"] .nx-pv-ld{display:flex}
+.nx-pv-back[data-pv-state="loading"] .nx-pv-fb>:not(.nx-pv-ld){visibility:hidden}
+.nx-pv-back[data-pv-state="ready"] .nx-pv-ld{display:none}
+.nx-pv-dots{position:relative;width:34px;height:34px}
+.nx-pv-dots i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;border-radius:50%;opacity:0;animation:nx-pv-orbit 2.4s cubic-bezier(.4,0,.6,1) infinite}
+.nx-pv-dots i:nth-child(1){animation-delay:0s}.nx-pv-dots i:nth-child(2){animation-delay:.15s}.nx-pv-dots i:nth-child(3){animation-delay:.3s}.nx-pv-dots i:nth-child(4){animation-delay:.45s}.nx-pv-dots i:nth-child(5){animation-delay:.6s}
+@keyframes nx-pv-orbit{0%{opacity:0;transform:rotate(0) translateY(-15px)}10%{opacity:1}45%{opacity:1;transform:rotate(300deg) translateY(-15px)}60%,100%{opacity:0;transform:rotate(520deg) translateY(-15px)}}
+.nx-pv-ldt{font-size:.74rem;letter-spacing:.3px;opacity:.9;text-align:center;padding:0 8px}
+.no-anim .nx-pv-dots i{animation:none;opacity:.8}
+.no-anim .nx-pv-dots i:nth-child(n){transform:rotate(calc(var(--i,0)*72deg)) translateY(-15px)}
+@media (prefers-reduced-motion:reduce){.nx-pv-dots i{animation:none;opacity:.8}}
+.nx-pv-view[data-sz="s"] .nx-pv-dots{width:24px;height:24px}
+.nx-pv-view[data-sz="s"] .nx-pv-ldt{display:none}
+
 /* ---------- Aperçu impossible : message d'avertissement ---------- */
 .nx-pv-warn{display:none;align-items:flex-start;gap:7px;margin-top:6px;padding:7px 9px;background:rgba(0,0,0,.4);border-left:3px solid #ffb900;font-size:.9rem;font-weight:600;line-height:1.3;text-shadow:none}
 .nx-pv-warn svg{width:16px;height:16px;flex:none;color:#ffb900}
 .nx-pv-back[data-pv-state="failed"] .nx-pv-warn{display:flex;animation:nxpvw .35s ease both}
-.nx-pv-back[data-pv-state="failed"] .nx-pv-s,.nx-pv-back[data-pv-state="failed"] .nx-pv-d{display:none}
+.nx-pv-back[data-pv-state="failed"] .nx-pv-s,.nx-pv-back[data-pv-state="failed"] .nx-pv-d,.nx-pv-back[data-pv-state="failed"] .nx-pv-t,.nx-pv-back[data-pv-state="failed"] .nx-pv-u,.nx-pv-back[data-pv-state="failed"] .nx-pv-fav,.nx-pv-back[data-pv-state="failed"] .nx-pv-ld{display:none}
+.nx-pv-back[data-pv-state="failed"] .nx-pv-fb{align-items:center;justify-content:center;text-align:center}
+.nx-pv-back[data-pv-state="failed"] .nx-pv-warn{margin:0;align-items:center;text-align:left;max-width:100%}
 .nx-pv-view[data-sz="s"] .nx-pv-warn{padding:5px 7px;font-size:.74rem}
 @keyframes nxpvw{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.nx-pv-back[data-pv-state="failed"] .nx-pv-warn{animation:none}}
@@ -4602,8 +4624,7 @@ new MutationObserver(scan).observe(vp,{childList:true,subtree:true});scan()})();
 
 /* ---------- Dimensions : les deux faces partagent exactement le même cadre ---------- */
 /* Tuiles : les lignes de la grille qui contient un aperçu sont plus hautes (face avant et arrière : mêmes dimensions, inset:0) */
-.res-tiles.nx-t.nx-has-pv{grid-auto-rows:176px}
-@media (max-width:700px){.res-tiles.nx-t.nx-has-pv{grid-auto-rows:170px}}
+/* (v. aperçu fiable) aucune hauteur de ligne spécifique aux aperçus : les tuiles gardent leurs dimensions classiques, avant comme après un échec */
 /* Lignes de résultats : la face avant remplit toujours exactement la hauteur du cadre (identique à la face arrière) */
 .nx-pvr-front{display:flex;align-items:center;height:100%;min-height:0}
 .nx-pvr-front>.nx-pvr-c{flex:1 1 0%;min-width:0}
@@ -4637,7 +4658,7 @@ const RATE=0.55,RATE_ROW=0.5,TIMEOUT=15000,LOAD_DELAY=250,ROW_LOADS=3;
 /* Sites connus pour refuser l'intégration (X-Frame-Options / frame-ancestors) :
    on affiche directement le secours, sans requête inutile. */
 const NOEMBED=/(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be|facebook\.com|fb\.com|instagram\.com|twitter\.com|x\.com|linkedin\.com|github\.com|gitlab\.com|reddit\.com|amazon\.[a-z.]+|ebay\.[a-z.]+|netflix\.com|pinterest\.[a-z.]+|tiktok\.com|whatsapp\.com|microsoft\.com|live\.com|office\.com|bing\.com|duckduckgo\.com|apple\.com|paypal\.com|spotify\.com|twitch\.tv|discord\.com|medium\.com|stackoverflow\.com|stackexchange\.com|quora\.com|dropbox\.com|zoom\.us|booking\.com|airbnb\.[a-z.]+|openai\.com|chatgpt\.com|claude\.ai)$/i;
-const MSG={warn:'Impossible d\'afficher le site',load:'Chargement de l’aperçu…',deny:'Ce site n’autorise pas l’aperçu intégré.',slow:'Aperçu trop long à charger.',net:'Aperçu indisponible.'};
+const MSG={warn:'Impossible de charger ce site dans l’aperçu.',load:'Chargement de l’aperçu…',deny:'Ce site n’autorise pas l’aperçu intégré.',slow:'Aperçu trop long à charger.',net:'Aperçu indisponible.'};
 const hoverOK=()=>!!(window.matchMedia&&matchMedia('(hover:hover)').matches);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return ''}};
@@ -4690,8 +4711,12 @@ function removePreview(t){const st=t._pv;if(!st)return;
  if(st.row){if(st.offHover)st.offHover();if(rowIO)rowIO.unobserve(t);const i=pending.indexOf(t);if(i>-1)pending.splice(i,1);
   Array.from(st.c.childNodes).forEach(k=>t.appendChild(k));st.box.remove();
   t.classList.remove('nx-pvr','nx-pvr-anim','nx-pvr-flipped');t.dataset.nxPvr='0'}
- else{st.back.textContent='';st.orig.forEach(k=>st.back.appendChild(k));st.back.classList.remove('nx-pv-back');st.back.removeAttribute('data-pv-state');
-  if(st.openBtn)st.openBtn.remove();t.classList.remove('nx-pv');t.dataset.nxPv='0';
+ else{/* une seule face : la face arrière (aperçu) et le bouton d'aperçu disparaissent définitivement pour ce résultat */
+  let dtxt='';try{dtxt=(st.orig||[]).map(k=>k.textContent||'').join(' ').replace(/\s+/g,' ').trim()}catch(_){}
+  st.inner.classList.remove('flipped');
+  if(st.openBtn)st.openBtn.remove();st.back.remove();
+  if(dtxt&&!t.getAttribute('title'))t.setAttribute('title',dtxt);
+  t.classList.remove('nx-pv','nx-pv-nohover');t.classList.add('nx-single');t.dataset.nxPv='0';
   /* plus aucun aperçu dans cette grille : retour à la hauteur de lignes d'origine */
   if(st.grid&&!st.grid.querySelector('.tile.nx-pv'))st.grid.classList.remove('nx-has-pv')}
  delete t._pv}
@@ -4707,7 +4732,13 @@ function show(t){const st=t._pv;if(!st||!t.isConnected)return;
  st.fr=fr;setState(t,'loading',MSG.load);st.wrap.appendChild(fr);active.push(t);fit(t);
  st.to=setTimeout(()=>{if(st.fr===fr)fail(t,MSG.slow)},TIMEOUT);
  fr.addEventListener('load',()=>{if(st.fr!==fr)return;clearTimeout(st.to);
-  let blank=false;try{const d=fr.contentDocument;if(d){const b=d.body;blank=!b||(!b.children.length&&!(b.textContent||'').trim())||/^(about:|chrome-error:)/i.test(d.URL||'')}}catch(_){/* origine distincte : page réelle */}
+  /* « load » ne prouve pas que le site est affiché : une page bloquée (X-Frame-Options / frame-ancestors) déclenche aussi « load ».
+     On ne peut pas lire une page d'une autre origine ; on écarte donc tout ce qui est démontrable : fenêtre absente, document vide,
+     about:blank / chrome-error, et la page ne reste jamais marquée « chargée » sans que ces contrôles aient été faits. */
+  let blank=false,reach=false;
+  try{if(!fr.contentWindow)blank=true}catch(_){}
+  try{const d=fr.contentDocument;if(d){reach=true;const b=d.body;blank=blank||!b||(!b.children.length&&!(b.textContent||'').trim())||/^(about:|chrome-error:)/i.test(d.URL||'')}}catch(_){/* origine distincte : contenu illisible, ce n'est pas une preuve d'échec */}
+  if(!reach&&!blank){try{const h=String(fr.contentWindow.location.href||'');if(/^(about:blank|chrome-error:)/i.test(h))blank=true}catch(_){/* origine distincte */}}
   if(blank)return fail(t,MSG.deny);
   setState(t,'ready');setTimeout(()=>{if(st.fr===fr&&st.state==='ready')st.wrap.classList.add('on')},120)});
  fr.addEventListener('error',()=>{if(st.fr===fr)fail(t,MSG.net)});
@@ -4732,7 +4763,7 @@ function setup(t){
  const view=el('div','nx-pv-view'),fb=el('div','nx-pv-fb'),fi=el('img','nx-pv-fav'),msg=el('span','',MSG.load),stt=el('div','nx-pv-s'),wrap=el('div','nx-pv-frame');
  fi.alt='';if(favSrc)fi.src=favSrc;fi.addEventListener('error',()=>{fi.style.visibility='hidden'});
  stt.append(el('span','nx-pv-spin'),msg);
- fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl());
+ const ld=el('div','nx-pv-ld');const dots=el('div','nx-pv-dots');for(let k=0;k<5;k++){const d=el('i');d.style.setProperty('--i',k);dots.appendChild(d)}ld.append(dots,el('div','nx-pv-ldt',MSG.load));fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl(),ld);
  view.append(fb,wrap);
  const orig=Array.from(back.childNodes);back.textContent='';back.classList.add('nx-pv-back');back.dataset.pvState='idle';back.append(bar,view);
  const ob=btn('nx-pv-flip',ICON_WIN,'Voir l’aperçu du site',()=>inner.classList.add('flipped'));front.appendChild(ob);
@@ -4775,7 +4806,7 @@ function setupRow(e){
  const view=el('div','nx-pv-view'),fb=el('div','nx-pv-fb'),fi=el('img','nx-pv-fav'),msg=el('span','',MSG.load),stt=el('div','nx-pv-s'),wrap=el('div','nx-pv-frame');
  fi.alt='';if(favSrc)fi.src=favSrc;fi.addEventListener('error',()=>{fi.style.visibility='hidden'});
  stt.append(el('span','nx-pv-spin'),msg);
- fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl());
+ const ld=el('div','nx-pv-ld');const dots=el('div','nx-pv-dots');for(let k=0;k<5;k++){const d=el('i');d.style.setProperty('--i',k);dots.appendChild(d)}ld.append(dots,el('div','nx-pv-ldt',MSG.load));fb.append(fi,el('div','nx-pv-t',title),el('div','nx-pv-u',host));if(desc)fb.append(el('div','nx-pv-d',desc));fb.append(stt,warnEl(),ld);
  view.append(fb,wrap);view.style.cursor='pointer';
  view.addEventListener('click',()=>{try{window.open(href,'_blank','noopener')}catch(_){}});
  back.dataset.pvState='idle';back.append(bar,view);
