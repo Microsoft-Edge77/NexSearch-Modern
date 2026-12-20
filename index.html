@@ -4685,9 +4685,56 @@ function fit(t){const st=t._pv;if(!st)return;const w=st.view.clientWidth,h=st.ro
  if(!st.fr)return;const vw=w<260?800:1280,k=w/vw;
  st.fr.style.width=vw+'px';st.fr.style.height=Math.ceil(h/k)+'px';st.fr.style.transform='scale('+k+')'}
 
+
+/* ---------- Sonde d'inspection (page blanche / intégration interdite) ----------
+   Depuis la page parente, une iframe d'une autre origine est illisible : « load » se déclenche aussi pour une page blanche ou
+   pour l'icône « contenu bloqué » du navigateur. On interroge donc l'adresse du site en parallèle, via les relais déjà utilisés
+   par NexSearch, pour lire (1) les en-têtes X-Frame-Options / Content-Security-Policy frame-ancestors, (2) le code HTTP,
+   (3) le HTML : une page sans aucun contenu ni script est une page blanche. Si les relais ne répondent pas, aucune conclusion
+   n'est tirée (on ne déclare jamais un échec sans preuve). */
+const PROBE_TIMEOUT=7000;
+function frameBlocked(xfo,csp){
+ const o=String(location.origin||'').toLowerCase(),h=String(location.host||'').toLowerCase();
+ if(xfo){const v=String(xfo).toLowerCase().split(',')[0].trim();
+  if(/^(deny|sameorigin)\b/.test(v))return true;
+  if(/^allow-from\b/.test(v))return v.indexOf(o)<0}
+ if(csp){const m=/(?:^|[;,])\s*frame-ancestors\s+([^;,]*)/i.exec(String(csp));
+  if(m){const src=m[1].trim().toLowerCase().split(/\s+/).filter(Boolean);
+   if(!src.length)return true;
+   const ok=src.some(x=>x==='*'||x==='https:'||x===o||x.replace(/^https?:\/\//,'')===h||(/^(https?:\/\/)?\*\./.test(x)&&h.endsWith(x.replace(/^(https?:\/\/)?\*/,''))));
+   return !ok}}
+ return false}
+function looksBlank(html){
+ if(typeof html!=='string'||html.length>400000||/^data:/i.test(html))return false;
+ const h=html.replace(/<!--[\s\S]*?-->/g,'');
+ if(/<meta\b[^>]*http-equiv\s*=\s*["']?refresh/i.test(h))return false;
+ /* un script applicatif peut produire le rendu : on ne peut pas conclure à une page blanche */
+ if(/<script\b[^>]*\bsrc\s*=/i.test(h)||/<script\b[^>]*>[\s\S]{40,}?<\/script>/i.test(h))return false;
+ const b=(/<body[^>]*>([\s\S]*)/i.exec(h)||[])[1];const body=b!=null?b:h.replace(/<head[\s\S]*?<\/head>/i,'');
+ const txt=body.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,' ').replace(/&nbsp;|&#160;|\s+/g,' ').trim();
+ return !txt&&!/<(img|video|canvas|svg|iframe|object|embed|picture|audio|input|button|a)\b/i.test(body)}
+function inspect(t,st,fr){
+ if(!window.fetch||!window.AbortController)return;
+ const ac=new AbortController();st.ac2=ac;const tm=setTimeout(()=>{try{ac.abort()}catch(_){}},PROBE_TIMEOUT);
+ const verdict=why=>{if(t._pv!==st||st.fr!==fr||st.state==='failed')return;fail(t,MSG.deny)};
+ const opt={signal:ac.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
+ /* relais 1 : renvoie en général l'en-tête X-Frame-Options / CSP du site et son HTML */
+ fetch('https://corsproxy.io/?'+encodeURIComponent(st.href),opt).then(async r=>{
+  if(!r.ok)return;
+  if(frameBlocked(r.headers.get('x-frame-options'),r.headers.get('content-security-policy')))return verdict('headers');
+  const ct=(r.headers.get('content-type')||'').toLowerCase();
+  if(ct.indexOf('html')>-1&&looksBlank(await r.text()))verdict('blank')}).catch(()=>{});
+ /* relais 2 : code HTTP réel du site + HTML */
+ fetch('https://api.allorigins.win/get?url='+encodeURIComponent(st.href),opt).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.status)return;
+  const code=+j.status.http_code;if(code>=400&&code<600)return verdict('http');
+  const ct=String(j.status.content_type||'').toLowerCase();
+  if(ct.indexOf('html')>-1&&looksBlank(j.contents))verdict('blank')}).catch(()=>{});
+ st.probeTm=tm}
+
 function setState(t,s,msg){const st=t._pv,was=st.state;st.state=s;st.back.dataset.pvState=s;if(msg!=null)st.msg.textContent=msg;
  if(st.row){if(s==='loading'&&was!=='loading')nLoad++;else if(was==='loading'&&s!=='loading'){nLoad--;pump()}}}
-function drop(t){const st=t._pv;if(st.ac){try{st.ac.abort()}catch(_){}st.ac=null}if(st.fr){try{st.fr.src='about:blank'}catch(_){}st.fr.remove();st.fr=null}st.wrap.classList.remove('on')}
+function drop(t){const st=t._pv;if(st.ac){try{st.ac.abort()}catch(_){}st.ac=null}if(st.ac2){try{st.ac2.abort()}catch(_){}st.ac2=null}clearTimeout(st.probeTm);if(st.fr){try{st.fr.src='about:blank'}catch(_){}st.fr.remove();st.fr=null}st.wrap.classList.remove('on')}
 function release(t){const i=active.indexOf(t);if(i>-1)active.splice(i,1)}
 function fail(t,msg){const st=t._pv;if(!st)return;clearTimeout(st.to);drop(t);release(t);setState(t,'failed',msg||MSG.net);
  if(msg===MSG.deny)remember(st.host);giveUp(t)}
@@ -4743,6 +4790,7 @@ function show(t){const st=t._pv;if(!st||!t.isConnected)return;
   setState(t,'ready');setTimeout(()=>{if(st.fr===fr&&st.state==='ready')st.wrap.classList.add('on')},120)});
  fr.addEventListener('error',()=>{if(st.fr===fr)fail(t,MSG.net)});
  fr.src=st.href;
+ inspect(t,st,fr);
  /* Sonde de joignabilité (sans lire la réponse) : un site qui ne répond pas est détecté sans attendre le délai maximal.
     Les refus X-Frame-Options / frame-ancestors ne sont pas lisibles depuis JavaScript : ils restent couverts
     par la liste de sites connus, la mémoire des hôtes refusés, la détection de page vide et le délai maximal. */
