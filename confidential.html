@@ -80,21 +80,16 @@ html::-webkit-scrollbar-corner {
     background: transparent;
 }
 
-/* Masquer toute barre de défilement éventuelle dans les live tiles */
-.live-tile,
-.live-tile-inner,
+/* Barres de défilement masquées uniquement sur le contenu des faces */
 .live-face {
-    overflow: hidden !important;
-    scrollbar-width: none !important;
-    -ms-overflow-style: none !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
-.live-tile::-webkit-scrollbar,
-.live-tile-inner::-webkit-scrollbar,
 .live-face::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 /* ===== TURNSTILE ENTRANCE ===== */
@@ -278,55 +273,69 @@ html::-webkit-scrollbar-corner {
     max-width: 960px;
 }
 
+/*
+  Flip 3D fiable :
+  - perspective sur le conteneur
+  - rotation sur .live-tile-inner (preserve-3d)
+  - face arrière pré-rotée de 180deg
+  - aucun overflow sur les éléments 3D (évite le texte en miroir)
+*/
 .live-tile {
     position: relative;
     min-height: 120px;
     height: 120px;
-    perspective: 1000px;
+    perspective: 1200px;
+    -webkit-perspective: 1200px;
     cursor: default;
-    /* clip sans casser preserve-3d sur l'enfant */
-    overflow: hidden;
 }
 
 .live-tile-inner {
+    position: relative;
     width: 100%;
     height: 100%;
-    position: relative;
     transform-style: preserve-3d;
     -webkit-transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.1, 0.9, 0.2, 1);
-    /* pas d'overflow ici : il aplatit le contexte 3D et peut inverser le texte */
 }
 
 .live-tile:hover .live-tile-inner,
 .live-tile.auto-flip .live-tile-inner {
     transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
 }
 
 .live-face {
     position: absolute;
-    inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: 14px 14px 12px;
-    background: var(--tile);
-    border-left: 4px solid var(--accent);
-    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
     min-width: 0;
     min-height: 0;
 }
 
 .live-face.front {
+    background: var(--tile);
+    border-left: 4px solid var(--accent);
     transform: rotateY(0deg);
+    -webkit-transform: rotateY(0deg);
+    z-index: 2;
 }
 
 .live-face.back {
-    transform: rotateY(180deg);
     background: var(--accent);
     border-left: none;
+    /* pré-rotation : indispensable pour un texte lisible (non miroir) */
+    transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg);
+    z-index: 1;
 }
 
 .live-face.back .live-label,
