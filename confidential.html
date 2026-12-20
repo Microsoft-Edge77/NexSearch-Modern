@@ -284,6 +284,7 @@ html::-webkit-scrollbar-corner {
     height: 120px;
     perspective: 1000px;
     cursor: default;
+    /* clip sans casser preserve-3d sur l'enfant */
     overflow: hidden;
 }
 
@@ -292,8 +293,9 @@ html::-webkit-scrollbar-corner {
     height: 100%;
     position: relative;
     transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.1, 0.9, 0.2, 1);
-    overflow: hidden;
+    /* pas d'overflow ici : il aplatit le contexte 3D et peut inverser le texte */
 }
 
 .live-tile:hover .live-tile-inner,
@@ -315,6 +317,10 @@ html::-webkit-scrollbar-corner {
     overflow: hidden;
     min-width: 0;
     min-height: 0;
+}
+
+.live-face.front {
+    transform: rotateY(0deg);
 }
 
 .live-face.back {
