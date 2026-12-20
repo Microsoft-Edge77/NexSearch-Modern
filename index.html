@@ -8218,17 +8218,46 @@ async function sendMessage(){
       return;
     }
     const p=PRESETS.find(x=>x.id===tile.preset);if(!p)return;
-    if(p.kind==='loc'){if(typeof openLoc==='function')openLoc();return}
+    /* Résolution centralisée des raccourcis : privilégier les API globales
+       exposées (window.*) pour éviter les constantes locales hors portée
+       (ex. openNexAI dans bindEvents, non accessible depuis ce module). */
+    const g=typeof window!=='undefined'?window:{};
+    const call=function(fn){
+      try{if(typeof fn==='function'){fn();return true}}catch(_){}
+      return false;
+    };
+    const call1=function(fn,a){
+      try{if(typeof fn==='function'){fn(a);return true}}catch(_){}
+      return false;
+    };
+
+    if(p.kind==='loc'){
+      if(call(typeof openLoc==='function'?openLoc:g.openLoc))return;
+      return;
+    }
     if(p.kind==='bing'){
       const bt=document.getElementById('bing-tile');
       if(bt&&!document.body.classList.contains('edit'))bt.click();
       return;
     }
-    if(p.kind==='tool'){if(typeof openTool==='function')openTool(p.tool);return}
-    if(p.kind==='ai'){if(typeof openNexAI==='function')openNexAI();return}
+    if(p.kind==='tool'){
+      if(call1(typeof openTool==='function'?openTool:g.openTool,p.tool))return;
+      return;
+    }
+    if(p.kind==='ai'){
+      /* NexAI / Recherche avancée : openNexAI est local à bindEvents ;
+         les points d'entrée publics sont NexAdvanced.open et nexOpenAdvanced. */
+      try{
+        if(g.NexAdvanced&&typeof g.NexAdvanced.open==='function'){g.NexAdvanced.open();return}
+        if(typeof g.nexOpenAdvanced==='function'){g.nexOpenAdvanced();return}
+        const home=document.getElementById('nxai-home-tile');
+        if(home&&!document.body.classList.contains('edit')){home.click();return}
+      }catch(_){}
+      return;
+    }
     if(p.kind==='flow'){
-      if(typeof openFlow==='function'){openFlow();return}
-      if(typeof window.openFlow==='function'){window.openFlow();return}
+      if(call(g.openFlow))return;
+      if(call(typeof openFlow==='function'?openFlow:null))return;
       const nft=document.getElementById('nf-tile');
       if(nft){nft.click();return}
       return;
@@ -8258,7 +8287,10 @@ async function sendMessage(){
         q=(hi&&hi.value.trim())||(home&&home.value.trim())||'';
         if(!q){q=window.prompt('Que recherchez-vous ?')||'';if(!q)return}
       }
-      if(typeof triggerSearch==='function')triggerSearch(q||'actualités',p.tab||'web');
+      try{
+        const ts=typeof triggerSearch==='function'?triggerSearch:g.triggerSearch;
+        if(typeof ts==='function')ts(q||'actualités',p.tab||'web');
+      }catch(_){}
     }
   }
 
