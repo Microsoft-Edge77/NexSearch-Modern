@@ -49,6 +49,54 @@ body {
     overflow-x: hidden;
 }
 
+/* ===== SCROLLBARS PERSONNALISÉS (fins & élégants) ===== */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 120, 215, 0.55) rgba(255, 255, 255, 0.04);
+}
+
+html::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+html::-webkit-scrollbar-thumb {
+    background: rgba(0, 120, 215, 0.45);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 120, 215, 0.75);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* Masquer toute barre de défilement éventuelle dans les live tiles */
+.live-tile,
+.live-tile-inner,
+.live-face {
+    overflow: hidden !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+.live-tile::-webkit-scrollbar,
+.live-tile-inner::-webkit-scrollbar,
+.live-face::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
 /* ===== TURNSTILE ENTRANCE ===== */
 @keyframes turnstile-in {
     0% {
@@ -232,9 +280,11 @@ body {
 
 .live-tile {
     position: relative;
-    min-height: 110px;
+    min-height: 120px;
+    height: 120px;
     perspective: 1000px;
     cursor: default;
+    overflow: hidden;
 }
 
 .live-tile-inner {
@@ -243,6 +293,7 @@ body {
     position: relative;
     transform-style: preserve-3d;
     transition: transform 0.65s cubic-bezier(0.1, 0.9, 0.2, 1);
+    overflow: hidden;
 }
 
 .live-tile:hover .live-tile-inner,
@@ -258,9 +309,12 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 16px;
+    padding: 14px 14px 12px;
     background: var(--tile);
     border-left: 4px solid var(--accent);
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
 }
 
 .live-face.back {
@@ -275,17 +329,31 @@ body {
 }
 
 .live-label {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--muted-2);
+    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 .live-value {
     font-family: var(--font-light);
-    font-size: 1.15rem;
+    font-size: 0.98rem;
     line-height: 1.25;
     color: #ffffff;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .live-tile.accent .live-face.front {
@@ -706,11 +774,18 @@ code {
     }
 
     .live-tile {
-        min-height: 100px;
+        min-height: 112px;
+        height: 112px;
     }
 
     .live-value {
-        font-size: 1rem;
+        font-size: 0.9rem;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+    }
+
+    .live-label {
+        font-size: 0.64rem;
     }
 
     .page {
@@ -756,6 +831,17 @@ code {
 
     .live-strip {
         grid-template-columns: 1fr;
+    }
+
+    .live-tile {
+        min-height: 100px;
+        height: 100px;
+    }
+
+    .live-value {
+        font-size: 0.88rem;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
     }
 }
 
@@ -827,7 +913,7 @@ code {
             </div>
             <div class="live-face back">
                 <span class="live-label">Engagement</span>
-                <span class="live-value">Conçu pour limiter la collecte de données personnelles</span>
+                <span class="live-value">Collecte de données personnelles limitée par conception</span>
             </div>
         </div>
     </div>
@@ -839,7 +925,7 @@ code {
             </div>
             <div class="live-face back">
                 <span class="live-label">Liberté</span>
-                <span class="live-value">Utilisez NexSearch sans inscription ni profil serveur</span>
+                <span class="live-value">Utilisable sans inscription ni profil serveur</span>
             </div>
         </div>
     </div>
@@ -851,7 +937,7 @@ code {
             </div>
             <div class="live-face back">
                 <span class="live-label">Contrôle</span>
-                <span class="live-value">Historique et réglages restent dans votre navigateur</span>
+                <span class="live-value">Historique et réglages restent dans le navigateur</span>
             </div>
         </div>
     </div>
@@ -863,7 +949,7 @@ code {
             </div>
             <div class="live-face back">
                 <span class="live-label">Transparence</span>
-                <span class="live-value">NexSearch n'a pas vocation à monétiser vos données personnelles</span>
+                <span class="live-value">Aucune monétisation de vos données personnelles</span>
             </div>
         </div>
     </div>
@@ -1219,7 +1305,7 @@ code {
     <div class="callout accent reveal">
         <h3>En résumé</h3>
         <p>
-            Pas de compte. Préférences et historique sous votre contrôle, dans le navigateur. Recherches et services enrichis via un backend et des prestataires spécialisés, sans vocation à revendre vos données personnelles. NexSearch place la transparence et le respect de l'utilisateur au centre de son expérience Metro.
+            Pas de compte obligatoire. Préférences et historique sous votre contrôle, dans le navigateur. Recherches et services enrichis via un backend et des prestataires spécialisés, sans vocation à revendre vos données personnelles. NexSearch place la transparence et le respect de l'utilisateur au centre de son expérience Metro.
         </p>
     </div>
 
