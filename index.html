@@ -642,12 +642,32 @@
 .nx-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.nx-bar button{padding:12px;border:0;background:#292929;color:#fff;cursor:pointer}.nx-bar button:hover{background:var(--accent)}
 #nx-title,#nx-name{flex:1;overflow-wrap:break-word}#nx-stage{height:72vh;min-height:240px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;background:#000}
 #nx-photo{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;cursor:grab;flex:none;transform-origin:center}#nx-status{margin-top:10px;color:#bbb}
-#nx-pdf{position:fixed;inset:0;z-index:400;background:#000;padding:0;display:flex;flex-direction:column;min-width:0;min-height:0}
-#nx-pdf .nx-nexpdf-bar{display:flex;align-items:center;justify-content:space-between;flex:none;border-bottom:1px solid #4c4c4c;background:#080808;color:#fff;padding:0 12px;height:42px;font:400 14px "Segoe UI",sans-serif}
-#nx-pdf .nx-nexpdf-bar button{background:#252525;color:#fff;border:1px solid #666;padding:6px 14px;cursor:pointer;font:inherit}
-#nx-pdf .nx-nexpdf-bar button:hover,#nx-pdf .nx-nexpdf-bar button:focus-visible{background:#444;outline:1px solid #fff}
+#nx-pdf{position:fixed;inset:0;z-index:400;background:#000;padding:0;display:flex;flex-direction:column;min-width:0;min-height:0;--nx-pdf-bar-h:48px}
+#nx-pdf .nx-nexpdf-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;border-bottom:1px solid rgba(255,255,255,.12);background:rgba(8,8,8,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;padding:0 14px;height:var(--nx-pdf-bar-h);font:400 14px "Segoe UI",system-ui,sans-serif;user-select:none}
+#nx-pdf .nx-nexpdf-bar .nx-pdf-brand{display:flex;align-items:center;gap:10px;min-width:0;font-family:var(--font-light,"Segoe UI Light","Segoe UI",sans-serif);font-size:1.15rem;letter-spacing:-.3px}
+#nx-pdf .nx-nexpdf-bar .nx-pdf-brand b{font-weight:700}
+#nx-pdf .nx-nexpdf-bar .nx-pdf-status{font-size:.8rem;color:#aaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+#nx-pdf .nx-nexpdf-bar .nx-pdf-actions{display:flex;align-items:center;gap:6px;flex:none}
+#nx-pdf .nx-nexpdf-bar button{background:rgba(255,255,255,.1);color:#fff;border:0;padding:8px 14px;cursor:pointer;font:inherit;min-height:36px;min-width:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+#nx-pdf .nx-nexpdf-bar button:hover,#nx-pdf .nx-nexpdf-bar button:focus-visible{background:var(--accent,#0078D7);outline:none}
+#nx-pdf .nx-nexpdf-bar button svg{width:18px;height:18px;fill:currentColor;display:block}
 #nx-nexpdf-frame{display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#000}
-@media(max-width:760px){#nx-pdf .nx-nexpdf-bar{height:42px;padding:0 8px}}
+#nx-pdf.nx-pdf-loading .nx-nexpdf-bar .nx-pdf-status::after{content:" · chargement…";color:var(--accent)}
+/* Mobile dedicated PDF shell */
+@media (max-width:700px),(pointer:coarse){
+  #nx-pdf{--nx-pdf-bar-h:52px}
+  #nx-pdf .nx-nexpdf-bar{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));height:calc(var(--nx-pdf-bar-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+  #nx-pdf .nx-nexpdf-bar .nx-pdf-brand{font-size:1.05rem}
+  #nx-pdf .nx-nexpdf-bar .nx-pdf-status{display:none}
+  #nx-pdf .nx-nexpdf-bar button{min-height:44px;min-width:44px;padding:10px 12px;font-size:0}
+  #nx-pdf .nx-nexpdf-bar button span{display:none}
+  #nx-pdf .nx-nexpdf-bar button svg{width:22px;height:22px}
+  #nx-nexpdf-frame{height:calc(100% - var(--nx-pdf-bar-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+@media (max-width:700px) and (orientation:landscape),(pointer:coarse) and (orientation:landscape){
+  #nx-pdf{--nx-pdf-bar-h:44px}
+  #nx-pdf .nx-nexpdf-bar button{min-height:40px;min-width:40px}
+}
 #nx-message{position:fixed;inset:0;z-index:450;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}.nx-card{max-width:540px;background:#181818;border:1px solid #444;padding:30px;text-align:center;line-height:1.6}.nx-card a{color:var(--accent)}
 .nx-character{position:relative;background:var(--accent);border-radius:45%;width:85px;height:85px;line-height:85px;font-size:42px;margin:10px auto 20px;animation:nx-bob 1.5s ease-in-out infinite}.nx-character:after{content:'?';position:absolute;right:-20px;top:-20px;background:white;color:black;border-radius:50%;font-size:28px;width:40px;height:40px;line-height:40px}@keyframes nx-bob{50%{transform:translateY(-9px) rotate(4deg)}}
 .nova-project{width:100%;max-width:970px;margin:auto;background:#111;border:1px solid #ffffff26;box-shadow:0 12px 45px #0006;animation:nova-in .35s ease-out both}.nova-project iframe{display:block;width:100%;height:auto;aspect-ratio:485/402;border:0;background:#111}.nova-project p{padding:12px;color:#bbb}.nova-project a{color:var(--accent)}@keyframes nova-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.nova-project,.nx-character{animation:none}}
@@ -2671,7 +2691,19 @@ html body.edit #nx-edit-bar{
 
 <main id="nx-image" hidden><div class="nx-bar"><button id="nx-back">← Retour aux images</button><div id="nx-title"></div><button id="nx-minus" aria-label="Zoom arrière">−</button><span id="nx-scale">100 %</span><button id="nx-plus" aria-label="Zoom avant">+</button><button id="nx-fit">Ajuster</button></div><div id="nx-stage"><img id="nx-photo" alt="" draggable="false" hidden></div><p id="nx-status" role="status"></p></main>
 <section id="nx-pdf" hidden aria-label="NexPDF, lecteur et éditeur PDF" role="dialog" aria-modal="true">
-  <div class="nx-nexpdf-bar"><span>NexPDF</span><button type="button" id="nx-close-pdf" aria-label="Fermer NexPDF">Fermer ✕</button></div>
+  <div class="nx-nexpdf-bar">
+    <div class="nx-pdf-brand"><span>nex<b>pdf</b></span><span class="nx-pdf-status" id="nx-pdf-status">Prêt</span></div>
+    <div class="nx-pdf-actions">
+      <button type="button" id="nx-pdf-fullscreen" title="Plein écran" aria-label="Plein écran">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <span>Plein écran</span>
+      </button>
+      <button type="button" id="nx-close-pdf" title="Fermer" aria-label="Fermer NexPDF">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
+        <span>Fermer</span>
+      </button>
+    </div>
+  </div>
   <iframe id="nx-nexpdf-frame" title="NexPDF, lecteur et éditeur PDF" allow="fullscreen" referrerpolicy="no-referrer"></iframe>
 </section>
 <div id="nx-message" hidden><div class="nx-card" role="dialog" aria-modal="true" aria-label="Pourquoi quitter NexSearch ?"><div class="nx-character" aria-hidden="true">••</div><p>Pourquoi quitter NexSearch ? Si vous ne trouvez pas ce que vous voulez, essayez plutôt des recherches plus précises, ou parlez en au développeur → <a href="mailto:z50.edge@outlook.com">z50.edge@outlook.com</a></p><button id="nx-dismiss" class="calc-btn">Continuer la recherche</button></div></div>
@@ -4112,20 +4144,46 @@ const actions=document.createElement('div');actions.className='header-actions';c
  // NexPDF is embedded in this HTML file. The frame isolates its styles, IDs and
  // keyboard handlers from NexSearch; no browser-native PDF viewer is used.
  let nexPdfLoaded=false;
- function closePdf(){el('nx-pdf').hidden=true;pdfButton.focus()}
+ const pdfPanel=el('nx-pdf'), pdfFrame=el('nx-nexpdf-frame'), pdfStatus=el('nx-pdf-status');
+ function closePdf(){
+   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+   pdfPanel.hidden=true;
+   pdfPanel.classList.remove('nx-pdf-loading');
+   if(pdfStatus)pdfStatus.textContent='Prêt';
+   pdfButton.focus();
+ }
  function openNexPdf(){
-   el('nx-pdf').hidden=false;
+   pdfPanel.hidden=false;
+   if(pdfStatus)pdfStatus.textContent='Prêt';
    if(!nexPdfLoaded){
-     const encoded=el('nx-nexpdf-source').textContent.trim();
-     const binary=atob(encoded);
-     const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-     el('nx-nexpdf-frame').srcdoc=new TextDecoder('utf-8').decode(bytes);
-     nexPdfLoaded=true;
+     pdfPanel.classList.add('nx-pdf-loading');
+     if(pdfStatus)pdfStatus.textContent='Chargement du lecteur';
+     try{
+       const encoded=el('nx-nexpdf-source').textContent.trim();
+       const binary=atob(encoded);
+       const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+       pdfFrame.srcdoc=new TextDecoder('utf-8').decode(bytes);
+       nexPdfLoaded=true;
+       pdfFrame.onload=()=>{pdfPanel.classList.remove('nx-pdf-loading');if(pdfStatus)pdfStatus.textContent='Lecteur prêt — ouvrez un PDF'};
+     }catch(err){
+       pdfPanel.classList.remove('nx-pdf-loading');
+       if(pdfStatus)pdfStatus.textContent='Erreur de chargement';
+       console.error('NexPDF load error',err);
+     }
    }
  }
  pdfButton.onclick=openNexPdf;
- el('nx-close-pdf').onclick=closePdf; document.addEventListener('keydown',e=>{if(!ov.classList.contains('open')||e.target===qi)return;if(e.key==='Escape')closeFlow();else if(e.key==='ArrowDown'){e.preventDefault();go(1)}else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}});
-})();
+ el('nx-close-pdf').onclick=closePdf;
+ const fsBtn=el('nx-pdf-fullscreen');
+ if(fsBtn)fsBtn.onclick=()=>{
+   if(!document.fullscreenElement)pdfPanel.requestFullscreen().catch(()=>{});
+   else document.exitFullscreen().catch(()=>{});
+ };
+ document.addEventListener('keydown',e=>{
+   if(pdfPanel.hidden)return;
+   if(e.key==='Escape'){e.preventDefault();closePdf();}
+ });
+});
 
     /* ----------------------------------------------------------------------
        J. NEXFLOW — MISE EN PAGE V2 (mobile)
