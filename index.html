@@ -1988,7 +1988,7 @@ body.nx-ring #t-disp,body.nx-ring #timer-fs-overlay{background:#e51400;color:#ff
           z-index:2;
           position:relative;
         }
-        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:0;background:transparent!important}
+        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:0;background:transparent!important;filter:grayscale(1) brightness(0) invert(1)}
         .nx-group-tile .tile-main{font-size:1rem}
         #nx-group-modal,#nx-group-picker{display:none;position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.82);backdrop-filter:blur(var(--blur,10px));-webkit-backdrop-filter:blur(var(--blur,10px));padding:40px 6%;overflow-y:auto}
         #nx-group-modal.open,#nx-group-picker.open{display:block;animation:turnstyleIn .4s cubic-bezier(.1,.9,.2,1) both}
@@ -3333,7 +3333,7 @@ window.addEventListener('storage',e=>{if(e.key===AK)alRender()});
 let fxId=0,fxP=null,fxG=null;
 function fxStart(){
  cancelAnimationFrame(fxId);const c=document.getElementById('timer-fs-fx'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches,R=Math.random,TAU=6.283185;
- if(!fxP){fxP=Array.from({length:800},()=>({u:R(),r:(R()+R()-1)*.045,v:(R()<.5?-1:1)*(.01+R()*.05),s:.6+R()*1.7,h:R()*TAU}));
+ if(!fxP){fxP=Array.from({length:800},()=>({u:R(),fade:R()*.92,r:(R()+R()-1)*.045,v:(R()<.5?-1:1)*(.01+R()*.05),s:.6+R()*1.7,h:R()*TAU}));
   fxG=document.createElement('canvas');fxG.width=fxG.height=32;const g=fxG.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,.7)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32)}
  const draw=ms=>{const t=still?0:ms/1000,w=c.clientWidth,d=Math.min(devicePixelRatio||1,2);
   if(c.width!==Math.round(w*d))c.width=c.height=Math.round(w*d);
@@ -3342,9 +3342,17 @@ function fxStart(){
   const dot=(a,r,s,al,glow)=>{const px=w/2+Math.cos(a)*r*w,py=w/2+Math.sin(a)*r*w;if(glow){x.globalAlpha=al*.5;x.drawImage(fxG,px-s*3,py-s*3,s*6,s*6)}x.globalAlpha=al;x.beginPath();x.arc(px,py,s,0,TAU);x.fill()};
   for(let i=0;i<180;i++)dot(i/180*TAU,.39,.8,.14);
   const sec=Math.ceil(left/1000)%60||(left?60:0);for(let i=0;i<60;i++)dot(i/60*TAU-TAU/4,.475,i<sec?1.8:1,i<sec?.9:.15);
-  if(f>0){for(const p of fxP){const k=((p.u+t*p.v)%1+1)%1;dot(-TAU/4+k*f*TAU,.39+p.r+.006*Math.sin(t*2+p.h),p.s,.55+.45*Math.sin(t*2.4+p.h),1)}
-   dot(end,.39,7,1,1);
-   if(T.iv&&!still)for(let i=0;i<60;i++){const k=(t*.7+i/60)%1,h=fxP[i].h;dot(end+k*(.12+.1*Math.sin(h)),.39+k*.11*Math.cos(h),2.2*(1-k),1-k,1)}}
+  if(f>0){
+   /* Les particules gardent leur position sur le cercle : elles s'effacent
+      individuellement au fil du compte à rebours, sans se concentrer vers
+      un point terminal ni être poussées par une grosse particule blanche. */
+   for(const p of fxP){
+    if(f<=p.fade)continue;
+    const fade=Math.min(1,(f-p.fade)/.10);
+    const a=-TAU/4+p.u*TAU;
+    dot(a,.39+p.r+.006*Math.sin(t*2+p.h),p.s,(.55+.45*Math.sin(t*2.4+p.h))*fade,1);
+   }
+  }
   x.globalAlpha=.7;x.font='13px "Segoe UI",sans-serif';x.textAlign='center';x.fillText(Math.ceil(f*100)+' % restant',w/2,w*.64);
   fxId=requestAnimationFrame(draw)};
  fxId=requestAnimationFrame(draw)}
@@ -8414,7 +8422,12 @@ if(busy)return;
     }catch(_){return ''}
   }
   function faviconFor(url){
-    try{return 'https://www.google.com/s2/favicons?domain_url='+encodeURIComponent(new URL(url).origin)+'&sz=64'}catch(_){return ''}
+    try{
+      const u=new URL(url);
+      /* Bing fournit le favicon par domaine ; le site lui-même reste prioritaire
+         dans la chaîne de secours pour les domaines peu connus (ex. GitHub Pages). */
+      return 'https://www.bing.com/favicon?url='+encodeURIComponent(u.origin);
+    }catch(_){return ''}
   }
   function domainOf(u){
     try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return ''}
@@ -8432,8 +8445,9 @@ if(busy)return;
       return [
         origin+'/favicon.ico',
         origin+'/favicon.png',
-        'https://icons.duckduckgo.com/ip3/'+host+'.ico',
-        'https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64'
+        origin+'/apple-touch-icon.png',
+        'https://www.bing.com/favicon?url='+encodeURIComponent(origin),
+        'https://icons.duckduckgo.com/ip3/'+host+'.ico'
       ];
     }catch(_){return []}
   }
