@@ -1988,7 +1988,7 @@ body.nx-ring #t-disp,body.nx-ring #timer-fs-overlay{background:#e51400;color:#ff
           z-index:2;
           position:relative;
         }
-        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:0;background:transparent!important;filter:grayscale(1) brightness(0) invert(1)}
+        .nx-group-tile .nx-g-ico{width:28px;height:28px;object-fit:contain;margin-bottom:6px;border-radius:0;background:transparent!important}.nx-group-tile .nx-g-ico.nx-mono{filter:brightness(0) invert(1);-webkit-filter:brightness(0) invert(1)}
         .nx-group-tile .tile-main{font-size:1rem}
         #nx-group-modal,#nx-group-picker{display:none;position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.82);backdrop-filter:blur(var(--blur,10px));-webkit-backdrop-filter:blur(var(--blur,10px));padding:40px 6%;overflow-y:auto}
         #nx-group-modal.open,#nx-group-picker.open{display:block;animation:turnstyleIn .4s cubic-bezier(.1,.9,.2,1) both}
@@ -2121,6 +2121,9 @@ body.nx-ring #t-disp,body.nx-ring #timer-fs-overlay{background:#e51400;color:#ff
   object-fit:contain;flex:none;margin-bottom:6px;border-radius:0;
   background:transparent!important;visibility:visible!important;opacity:1!important;
   position:relative;z-index:2;pointer-events:none;box-shadow:none
+}
+#nx-groups-root .nx-group-tile .nx-g-ico.nx-mono{
+  filter:brightness(0) invert(1);-webkit-filter:brightness(0) invert(1)
 }
 #nx-groups-root .nx-group-tile .nx-g-fallback{
   display:flex;align-items:center;justify-content:center;
@@ -8521,7 +8524,7 @@ if(busy)return;
     if(isMobile())return; /* groupes personnalisés : PC uniquement */
     activeGroupId=id;selectedPresets.clear();editTile=null;
     setPickerTab('preset');
-    $('#nx-gp-cname').value='';$('#nx-gp-curl').value='';$('#nx-gp-cico').value='';
+    $('#nx-gp-cname').value='';$('#nx-gp-curl').value='';$('#nx-gp-cico').value='';var _cm=$('#nx-gp-cmono');if(_cm)_cm.checked=false;
     $('#nx-gp-err').textContent='';
     const ok=$('#nx-gp-ok');if(ok)ok.textContent='Ajouter';
     const list=$('#nx-gp-list');
@@ -8545,6 +8548,7 @@ if(busy)return;
     $('#nx-gp-cname').value=t.name||'';
     $('#nx-gp-curl').value=t.url||'';
     $('#nx-gp-cico').value=t.icon||'';
+    var _cm=$('#nx-gp-cmono');if(_cm)_cm.checked=!!t.mono;
     $('#nx-gp-err').textContent='';
     const ok=$('#nx-gp-ok');if(ok)ok.textContent='Enregistrer';
     $('#nx-gp-title').textContent='Modifier le raccourci';
@@ -8564,12 +8568,12 @@ if(busy)return;
       if(!url){$('#nx-gp-err').textContent='Adresse du site invalide. Utilisez http:// ou https://.';return}
       if(editTile){
         const t=g.tiles.find(x=>x.id===editTile.tid);
-        if(t){t.name=name;t.url=url;t.icon=icon||faviconFor(url);t.type='custom'}
+        if(t){t.name=name;t.url=url;t.icon=icon||faviconFor(url);t.type='custom';t.mono=!!($('#nx-gp-cmono')&&$('#nx-gp-cmono').checked)}
         save();render();closePicker();
         const title=$('#nx-gp-title');if(title)title.textContent='Ajouter des raccourcis';
         return;
       }
-      g.tiles.push({id:uid(),type:'custom',name:name,url:url,icon:icon||faviconFor(url),size:''});
+      g.tiles.push({id:uid(),type:'custom',name:name,url:url,icon:icon||faviconFor(url),size:'',mono:!!($('#nx-gp-cmono')&&$('#nx-gp-cmono').checked)});
       save();render();closePicker();return;
     }
     if(!selectedPresets.size){$('#nx-gp-err').textContent='Sélectionnez au moins un raccourci NexSearch.';return}
@@ -8718,7 +8722,7 @@ if(busy)return;
       const letter=initialFor(t.name,t.url);
       dataExtra=' data-nx-img="custom" data-nx-url="'+esc(t.url||'')+'"';
       if(primary){
-        extra='<img class="nx-g-ico" src="'+esc(primary)+'" data-fallbacks="'+esc(falls.join('|'))+'" data-letter="'+esc(letter)+'" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__nxIcoErr&&window.__nxIcoErr(this)">';
+        extra='<img class="nx-g-ico'+(t.mono?' nx-mono':'')+'" src="'+esc(primary)+'" data-fallbacks="'+esc(falls.join('|'))+'" data-letter="'+esc(letter)+'" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__nxIcoErr&&window.__nxIcoErr(this)">';
       } else {
         extra='<span class="nx-g-fallback" aria-hidden="true">'+esc(letter)+'</span>';
       }
@@ -9582,6 +9586,13 @@ if(busy)return;
       <input type="url" id="nx-gp-curl" placeholder="https://exemple.com" autocomplete="off" inputmode="url">
       <label for="nx-gp-cico">Icône (URL image, facultatif)</label>
       <input type="url" id="nx-gp-cico" placeholder="https://exemple.com/icon.png" autocomplete="off" inputmode="url">
+      <div class="set-row" style="margin-top:14px;padding:6px 0;border:0">
+        <span style="font-size:.85rem;color:#ccc">Icône monochrome</span>
+        <label class="metro-switch" title="Afficher l'icône en blanc monochrome">
+          <input type="checkbox" id="nx-gp-cmono" aria-label="Icône monochrome">
+          <span class="metro-slider"></span>
+        </label>
+      </div>
     </div>
     <div class="nx-gp-err" id="nx-gp-err"></div>
     <div class="nx-gm-actions">
